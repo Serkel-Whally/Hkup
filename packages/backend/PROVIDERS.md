@@ -11,6 +11,7 @@ Set these in the backend deployment environment:
 - `DATAMINES_BASE_URL` — optional; defaults to `https://www.dataminesgh.com/api/reseller/v1`.
 - `TECHLINK_API_KEY` — Techlink API key. Use a `tlg_test_` key while testing.
 - `TECHLINK_BASE_URL` — optional; defaults to `https://api.techlinkgh.com/api/v1`.
+- `BACKEND_URL` — public HTTPS base URL of the backend, required for Techlink order callbacks.
 - `AUTO_FULFILL_PAID_ORDERS` — set to `true` only after both provider credentials and bundle mappings have been tested; verified Paystack payments will then trigger server-side fulfillment automatically. It is disabled by default.
 
 ## Bundle mapping
@@ -47,8 +48,9 @@ All endpoints below require an authenticated administrator:
 - Never dispatch an order before Hkup confirms its payment as PAID.
 - Data Mines receives Hkup's unique order ID as `client_ref`, so a repeated submission uses the same upstream idempotency reference.
 - Data Mines webhook events are accepted only after HMAC-SHA256 verification using the raw request body. Configure the callback URL as `https://YOUR_BACKEND/api/payments/datamines/webhook`.
+- Techlink receives a unique per-order callback URL containing a cryptographically random token; Hkup stores only its SHA-256 hash and uses it to authenticate callback requests. Configure `BACKEND_URL` so these callback URLs resolve publicly.
 - Techlink test keys simulate orders; they do not deliver to real mobile numbers and do not debit the provider wallet.
-- Techlink's public API summary documents asynchronous callbacks and an on-demand verify action but does not publish the exact callback authentication or verify request schema. Hkup therefore does not mark a Techlink order completed from an unverified callback and does not automatically retry an ambiguous submission. Reconcile such orders with Techlink before taking further action.
+- Techlink's public API summary documents asynchronous callbacks and an on-demand verify action but does not publish a signed callback scheme or the exact verify request schema. Hkup protects its callback endpoint with a unique, unguessable per-order URL token. Any callback must still match the order's provider token and a recognized status before the order can become completed. Ambiguous submissions are never automatically retried; reconcile those with Techlink before taking further action.
 - If a provider request times out or returns an unclear response, Hkup records fulfillment as UNKNOWN and does not automatically submit to the other provider. This prevents accidental duplicate data delivery.
 - A provider failure is not the same as a customer refund. Customer refunds must be handled through a separately audited refund workflow.
 
