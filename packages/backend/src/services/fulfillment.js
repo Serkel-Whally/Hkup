@@ -44,7 +44,7 @@ async function submitPaidOrder(orderId) {
     throw error;
   }
   const claim = await Order.findOneAndUpdate(
-    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED'] }, providerReference: null },
+    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null },
     { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING' } },
     { new: true }
   );
@@ -104,4 +104,38 @@ async function submitPaidOrder(orderId) {
   }
 }
 
-module.exports = { submitPaidOrder };
+
+async function reconcileDataMinesOrder(orderId) {
+  const order = await Order.findOne({ orderId });
+  if (!order) {
+    const error = new Error('Order not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  if (order.fulfillmentProvider !== 'DATAMINES') {
+    const error = new Error('Only Data Mines orders can be reconciled through this endpoint');
+    error.statusCode = 409;
+    throw error;
+  }
+  const providerOrder = await dataMines.getOrder({
+    reference: order.providerReference || undefined,
+    clientRef: order.orderId,
+  });
+  const status = String(providerOrder?.status || '').toLowerCase();
+  if (!status) throw new Error('Data Mines did not return an order status');
+  const mapped = mapDataMinesStatus(status);
+  const update = {
+    orderStatus: mapped,
+    fulfillmentStatus: mapped,
+    providerReference: providerOrder.reference || order.providerReference,
+    ...(mapped === 'COMPLETED' ? { completedAt: providerOrder.delivered_at ? new Date(providerOrder.delivered_at) : new Date(), failureReason: null } : {}),
+    ...(mapped === 'FAILED' ? { failureReason: `Data Mines order status: ${status}` } : {}),
+  };
+  await Order.updateOne(
+    { _id: order._id, orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
+    { $set: update }
+  );
+  return Order.findById(order._id);
+}
+
+module.exports = { submitPaidOrder, reconcileDataMinesOrder };
