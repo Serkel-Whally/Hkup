@@ -23,9 +23,9 @@ export default function SupportPage() {
           <div className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full border-[36px] border-white/5" />
           <div className="pointer-events-none absolute -bottom-24 right-28 h-52 w-52 rounded-full bg-cyan-400/10 blur-2xl" />
           <div className="relative max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-cyan-100"><Headset size={14} /> HKUP HELP CENTRE</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-cyan-100"><Headset size={14} /> CELLULITE DATA HELP CENTRE</div>
             <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">How can we help you?</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Find answers about buying data, payments, delivery and managing your Hkup account.</p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Find answers about buying data, payments, delivery and managing your CelluLite Data account.</p>
             <Link href="/transactions" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-extrabold text-[#102b49] transition hover:bg-cyan-300">Check an order <ArrowRight size={17} /></Link>
           </div>
         </section>
@@ -69,6 +69,35 @@ export default function SupportPage() {
               <p className="mt-3 text-sm leading-6 text-slate-500">Have your order reference, purchase date, amount and a description of the issue ready. Do not include PINs or passwords.</p>
               <Link href="/terms" className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-sky-700">Service information <ArrowUpRight size={14} /></Link>
             </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-4">
+            <p className="text-xs font-extrabold uppercase tracking-[.15em] text-sky-700">Quick answers</p>
+            <h2 className="mt-1 text-xl font-black text-slate-900">Frequently asked questions</h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            <details className="group py-4 first:pt-0">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">My payment is successful, but my data has not arrived yet.<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary>
+              <p className="mt-3 pr-6 text-sm leading-6 text-slate-600">Open the order in Transactions and check its delivery status. A successful payment and a completed delivery are separate steps. If delivery is still processing, avoid paying for the same order again. Keep your order reference and payment confirmation for support.</p>
+            </details>
+            <details className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">What should I do if a payment is still pending?<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary>
+              <p className="mt-3 pr-6 text-sm leading-6 text-slate-600">Allow the payment provider to confirm the transaction, then refresh the order details. Do not start another payment while the original payment outcome is uncertain.</p>
+            </details>
+            <details className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">I entered the wrong recipient number. Can it be changed?<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary>
+              <p className="mt-3 pr-6 text-sm leading-6 text-slate-600">Check the order details immediately. Once a data order has been submitted to a network provider, changing the recipient may not be possible. Do not create a duplicate order; keep the reference and seek assistance.</p>
+            </details>
+            <details className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">How do I get a receipt for my purchase?<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary>
+              <p className="mt-3 pr-6 text-sm leading-6 text-slate-600">Open the completed or paid order from Transactions and choose Print receipt. Orders whose payment has not been confirmed are labelled as order summaries, not receipts.</p>
+            </details>
+            <details className="group py-4 last:pb-0">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">Will a failed order automatically refund my payment?<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary>
+              <p className="mt-3 pr-6 text-sm leading-6 text-slate-600">A failed delivery status does not by itself confirm that a refund has been processed. Check the payment and refund status shown on the order, and keep your transaction reference if you need an investigation.</p>
+            </details>
           </div>
         </section>
 
