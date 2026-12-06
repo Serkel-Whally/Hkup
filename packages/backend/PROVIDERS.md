@@ -38,6 +38,7 @@ All endpoints below require an authenticated administrator:
 
 - `GET /api/admin/providers/status` — reports which credentials are configured, without returning secrets.
 - `GET /api/admin/providers/balances` — checks both provider wallets.
+- `GET /api/admin/providers/datamines/products` — retrieves the current Data Mines catalogue for mapping product IDs.
 - `POST /api/admin/orders/:orderId/fulfill` — submits an already-paid order to the provider mapped to its bundle.
 
 ## Delivery safety
