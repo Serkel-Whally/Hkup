@@ -48,5 +48,8 @@ The backend CORS allowlist now accepts the customer `FRONTEND_URL` and the separ
 - Paid-order fulfillment action with an explicit confirmation
 - Bundle catalogue and bundle creation
 - Data Mines and Techlink provider wallet/connectivity checks
+- Bundle-to-provider mapping using the existing protected admin API
+
+A dedicated GitHub Actions workflow builds this application when files under `packages/admin` change.
 
 Provider fulfillment must remain manually controlled until credentials, bundle mapping, sandbox behaviour and callbacks have been verified.
