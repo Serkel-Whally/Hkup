@@ -72,7 +72,7 @@ npm run admin:provision
 Or from the monorepo root with the package manager workspace command:
 
 ```bash
-npm run admin:provision --workspace=@xbundle/backend
+yarn workspace @xbundle/backend admin:provision
 ```
 
 The command creates the administrator if the email is new. If it already exists, it updates the password hash, adds the Admin role, and increments the token version to revoke existing sessions. It never writes the plaintext password to the repository or logs it. After provisioning, remove the temporary bootstrap password from the hosting environment. Keep the account password private and change it if it has been shared in an insecure channel.
