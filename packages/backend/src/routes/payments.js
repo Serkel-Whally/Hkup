@@ -35,6 +35,7 @@ router.post('/techlink/webhook/:token', express.json({ limit: '32kb' }), async (
     const order = await Order.findOne({
       providerCallbackTokenHash: tokenHash,
       fulfillmentProvider: 'TECHLINK',
+      paymentStatus: 'PAID',
     });
     if (!order) return res.status(404).end();
 
@@ -52,7 +53,7 @@ router.post('/techlink/webhook/:token', express.json({ limit: '32kb' }), async (
         : { orderStatus: 'PROCESSING', fulfillmentStatus: 'PROCESSING' };
 
     await Order.updateOne(
-      { _id: order._id, orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
+      { _id: order._id, paymentStatus: 'PAID', orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
       { $set: { ...update, ...(providerOrder.id || providerOrder.orderId || providerOrder.reference
         ? { providerReference: String(providerOrder.id || providerOrder.orderId || providerOrder.reference) } : {}) } }
     );
@@ -99,11 +100,12 @@ router.post('/datamines/webhook', express.raw({ type: 'application/json' }), asy
     const matchedOrder = await Order.findOne({
       orderId: localOrderId,
       fulfillmentProvider: 'DATAMINES',
+      paymentStatus: 'PAID',
       orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] },
     });
     if (matchedOrder) {
       await Order.updateOne(
-        { _id: matchedOrder._id, orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
+        { _id: matchedOrder._id, paymentStatus: 'PAID', orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
         { $set: { ...next, providerReference: providerOrder.reference || undefined } }
       );
       if (event === 'order.delivered' || event === 'order.failed' || event === 'order.refunded') {
