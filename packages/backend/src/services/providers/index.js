@@ -3,7 +3,6 @@ const techlink = require('./techlink');
 
 function providerStatus() {
   return {
-    defaultProvider: process.env.DATA_PROVIDER_DEFAULT || 'DATAMINES',
     dataMines: {
       configured: Boolean(process.env.DATAMINES_API_KEY),
       baseUrl: process.env.DATAMINES_BASE_URL || 'https://www.dataminesgh.com/api/reseller/v1',
