@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { requireAuth, getJwtSecret } = require('../middleware/auth');
+const { createNotification } = require('../services/notifications');
 
 const router = express.Router();
 const JWT_EXPIRES_IN = '7d';
@@ -33,6 +34,18 @@ router.post('/register', async (req, res) => {
       phone: typeof phone === 'string' ? phone.trim().slice(0, 20) : '',
     });
     const token = signToken(user);
+    try {
+      await createNotification({
+        userId: user._id,
+        dedupeKey: `account:${user._id}:welcome`,
+        title: 'Welcome to CelluLite Data',
+        message: 'Your account is ready. Explore available bundles and keep track of your data orders here.',
+        kind: 'account',
+        tone: 'green',
+      });
+    } catch (notificationError) {
+      console.error('Welcome notification error:', notificationError.message || notificationError);
+    }
     return res.status(201).json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
       token,
