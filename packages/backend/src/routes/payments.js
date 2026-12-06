@@ -56,6 +56,12 @@ router.post('/techlink/webhook/:token', express.json({ limit: '32kb' }), async (
       { $set: { ...update, ...(providerOrder.id || providerOrder.orderId || providerOrder.reference
         ? { providerReference: String(providerOrder.id || providerOrder.orderId || providerOrder.reference) } : {}) } }
     );
+    if (completed || failed) {
+      await notifyOrder(order.userId, order.orderId, `fulfillment-${completed ? 'completed' : 'failed'}`,
+        completed ? 'Data delivered' : 'Data order needs attention',
+        completed ? 'Your data order has been marked as delivered.' : 'Your provider reported a problem with this order. Please contact support with your order reference.',
+        completed ? 'green' : 'amber');
+    }
     return res.json({ received: true });
   } catch (err) {
     console.error('Techlink callback error:', err.message || err);
@@ -90,14 +96,24 @@ router.post('/datamines/webhook', express.raw({ type: 'application/json' }), asy
         ? { orderStatus: 'FAILED', fulfillmentStatus: 'FAILED', failureReason: `Data Mines reported ${event}` }
         : { orderStatus: 'PROCESSING', fulfillmentStatus: 'PROCESSING' };
 
-    await Order.updateOne(
-      {
-        orderId: localOrderId,
-        fulfillmentProvider: 'DATAMINES',
-        orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] },
-      },
-      { $set: { ...next, providerReference: providerOrder.reference || undefined } }
-    );
+    const matchedOrder = await Order.findOne({
+      orderId: localOrderId,
+      fulfillmentProvider: 'DATAMINES',
+      orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] },
+    });
+    if (matchedOrder) {
+      await Order.updateOne(
+        { _id: matchedOrder._id, orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
+        { $set: { ...next, providerReference: providerOrder.reference || undefined } }
+      );
+      if (event === 'order.delivered' || event === 'order.failed' || event === 'order.refunded') {
+        const delivered = event === 'order.delivered';
+        await notifyOrder(matchedOrder.userId, matchedOrder.orderId, `fulfillment-${delivered ? 'completed' : 'failed'}`,
+          delivered ? 'Data delivered' : 'Data order needs attention',
+          delivered ? 'Your data order has been marked as delivered.' : 'Your provider reported a problem with this order. Please contact support with your order reference.',
+          delivered ? 'green' : 'amber');
+      }
+    }
     return res.json({ received: true });
   } catch (err) {
     console.error('Data Mines webhook error:', err.message || err);
