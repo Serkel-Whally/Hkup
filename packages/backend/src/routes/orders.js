@@ -4,6 +4,7 @@ const Bundle = require('../models/Bundle');
 const Order = require('../models/Order');
 const { requireAuth } = require('../middleware/auth');
 const { normalizeGhanaPhone } = require('../utils/phone');
+const { matchesOrderRequest } = require('../utils/orderRequest');
 
 const router = express.Router();
 
@@ -27,9 +28,9 @@ router.post('/', requireAuth, async (req, res) => {
 
     const existingOrder = await Order.findOne({ userId: req.user._id, requestId: idempotencyKey });
     if (existingOrder) {
-      const sameRequest = existingOrder.bundleId === bundle.bundleId
-        && existingOrder.recipientPhone === normalizedRecipient
-        && existingOrder.paymentMethod === paymentMethod;
+      const sameRequest = matchesOrderRequest(existingOrder, {
+        bundleId: bundle.bundleId, recipientPhone: normalizedRecipient, paymentMethod,
+      });
       if (!sameRequest) return res.status(409).json({ error: 'This checkout request was already used for different order details' });
       return res.status(200).json({ order: existingOrder });
     }
@@ -48,9 +49,9 @@ router.post('/', requireAuth, async (req, res) => {
       if (existingOrder) {
         const retryPhone = normalizeGhanaPhone(req.body?.recipientPhone);
         const retryPaymentMethod = req.body?.paymentMethod || 'Card';
-        const sameRequest = existingOrder.bundleId === req.body?.bundleId
-          && existingOrder.recipientPhone === retryPhone
-          && existingOrder.paymentMethod === retryPaymentMethod;
+        const sameRequest = matchesOrderRequest(existingOrder, {
+          bundleId: req.body?.bundleId, recipientPhone: retryPhone, paymentMethod: retryPaymentMethod,
+        });
         if (sameRequest) return res.status(200).json({ order: existingOrder });
         return res.status(409).json({ error: 'This checkout request was already used for different order details' });
       }
