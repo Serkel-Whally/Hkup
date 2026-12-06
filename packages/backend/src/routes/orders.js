@@ -45,7 +45,15 @@ router.post('/', requireAuth, async (req, res) => {
   } catch (err) {
     if (err.code === 11000 && req.body?.idempotencyKey) {
       const existingOrder = await Order.findOne({ userId: req.user._id, requestId: req.body.idempotencyKey });
-      if (existingOrder) return res.status(200).json({ order: existingOrder });
+      if (existingOrder) {
+        const retryPhone = normalizeGhanaPhone(req.body?.recipientPhone);
+        const retryPaymentMethod = req.body?.paymentMethod || 'Card';
+        const sameRequest = existingOrder.bundleId === req.body?.bundleId
+          && existingOrder.recipientPhone === retryPhone
+          && existingOrder.paymentMethod === retryPaymentMethod;
+        if (sameRequest) return res.status(200).json({ order: existingOrder });
+        return res.status(409).json({ error: 'This checkout request was already used for different order details' });
+      }
     }
     console.error('Create order error:', err);
     return res.status(500).json({ error: 'Unable to create order' });
