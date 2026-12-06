@@ -9,9 +9,10 @@ const router = express.Router();
 
 router.post('/', requireAuth, async (req, res) => {
   try {
-    const { bundleId, recipientPhone, paymentMethod = 'Card', paymentProvider = 'Paystack' } = req.body || {};
-    if (!bundleId || typeof recipientPhone !== 'string') {
-      return res.status(400).json({ error: 'bundleId and recipientPhone are required' });
+    const { bundleId, recipientPhone, paymentMethod = 'Card', paymentProvider = 'Paystack', idempotencyKey } = req.body || {};
+    if (!bundleId || typeof recipientPhone !== 'string' || typeof idempotencyKey !== 'string'
+      || !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) {
+      return res.status(400).json({ error: 'bundleId, recipientPhone and a valid idempotencyKey are required' });
     }
     const bundle = await Bundle.findOne({ bundleId, active: true }).lean();
     if (!bundle) return res.status(404).json({ error: 'Bundle not found or unavailable' });
@@ -24,15 +25,28 @@ router.post('/', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Unsupported payment method' });
     }
 
+    const existingOrder = await Order.findOne({ userId: req.user._id, requestId: idempotencyKey });
+    if (existingOrder) {
+      const sameRequest = existingOrder.bundleId === bundle.bundleId
+        && existingOrder.recipientPhone === normalizedRecipient
+        && existingOrder.paymentMethod === paymentMethod;
+      if (!sameRequest) return res.status(409).json({ error: 'This checkout request was already used for different order details' });
+      return res.status(200).json({ order: existingOrder });
+    }
+
     const orderId = `CLD-${Date.now()}-${uuid().slice(0, 8).toUpperCase()}`;
     const order = await Order.create({
-      orderId, userId: req.user._id, planId: bundle.bundleId, bundleId: bundle.bundleId,
+      orderId, requestId: idempotencyKey, userId: req.user._id, planId: bundle.bundleId, bundleId: bundle.bundleId,
       network: bundle.network, bundleSize: bundle.size, validity: bundle.validity,
       recipientPhone: normalizedRecipient, amount: bundle.price, currency: 'GHS',
       paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT', paymentMethod, paymentProvider,
     });
     return res.status(201).json({ order });
   } catch (err) {
+    if (err.code === 11000 && req.body?.idempotencyKey) {
+      const existingOrder = await Order.findOne({ userId: req.user._id, requestId: req.body.idempotencyKey });
+      if (existingOrder) return res.status(200).json({ order: existingOrder });
+    }
     console.error('Create order error:', err);
     return res.status(500).json({ error: 'Unable to create order' });
   }

@@ -2,6 +2,7 @@ const { Schema, model } = require('mongoose');
 
 const orderSchema = new Schema({
   orderId: { type: String, required: true, unique: true },
+  requestId: { type: String, default: undefined },
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   planId: { type: String, default: null },
   bundleId: { type: String, default: null },
@@ -32,6 +33,7 @@ const orderSchema = new Schema({
   refundedAt: { type: Date, default: null },
 });
 
+orderSchema.index({ userId: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, createdAt: -1 });
 

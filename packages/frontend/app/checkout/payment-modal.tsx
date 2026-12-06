@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -48,6 +48,7 @@ export function PaymentModal({
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "mobile">("card");
   const [submitError, setSubmitError] = useState("");
+  const idempotencyKey = useRef<string | null>(null);
 
   const networkMeta = useMemo(() => getNetworkMeta(network), [network]);
 
@@ -70,6 +71,7 @@ export function PaymentModal({
         paymentMethod: paymentMethod === "mobile" ? "Mobile Money" : "Card",
         paymentProvider: "Paystack",
         promoCode: promoCode || null,
+        idempotencyKey: idempotencyKey.current,
       };
 
       const headers: Record<string, string> = {
@@ -107,6 +109,7 @@ export function PaymentModal({
       setLoading(true);
       setSubmitError("");
 
+      idempotencyKey.current = idempotencyKey.current || (window.crypto?.randomUUID?.() ?? `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
       const order = await createOrder();
       if (!order?.orderId || !Number.isFinite(Number(order.amount)) || Number(order.amount) <= 0) {
         throw new Error("The order could not be priced securely. Please try again.");
@@ -231,7 +234,7 @@ export function PaymentModal({
                 <div className="space-y-2">
                   <button
                     type="button"
-                    onClick={() => setPaymentMethod("card")}
+                    onClick={() => { idempotencyKey.current = null; setPaymentMethod("card"); }}
                     className={`w-full rounded-[14px] border-2 p-4 text-left transition-all ${
                       paymentMethod === "card"
                         ? "border-blue-500 bg-blue-50"
@@ -264,7 +267,7 @@ export function PaymentModal({
 
                   <button
                     type="button"
-                    onClick={() => setPaymentMethod("mobile")}
+                    onClick={() => { idempotencyKey.current = null; setPaymentMethod("mobile"); }}
                     className={`w-full rounded-[14px] border-2 p-4 text-left transition-all ${
                       paymentMethod === "mobile"
                         ? "border-blue-500 bg-blue-50"
