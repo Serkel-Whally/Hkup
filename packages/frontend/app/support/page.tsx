@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { DashboardShell } from "../components/dashboard-shell";
 import {
-  ArrowRight, ArrowUpRight, BadgeHelp, CheckCircle2, CircleDollarSign,
-  ClipboardList, Clock3, Headset, LockKeyhole, PackageCheck, Search,
+  ArrowRight, ArrowUpRight, BadgeHelp, CircleDollarSign,
+  ClipboardList, Clock3, Headset, LockKeyhole, PackageCheck,
   ShieldCheck, Smartphone, Wifi,
 } from "lucide-react";
 
