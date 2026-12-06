@@ -55,3 +55,24 @@ Each screen has its own Next.js route file under `app/`; the shared authenticate
 A dedicated GitHub Actions workflow builds this application when files under `packages/admin` change.
 
 Provider fulfillment must remain manually controlled until credentials, bundle mapping, sandbox behaviour and callbacks have been verified.
+
+## Provision the first administrator
+
+Admin accounts are provisioned from the backend, never from the browser. In the backend hosting environment, set these temporary bootstrap variables:
+
+- `ADMIN_BOOTSTRAP_EMAIL` — the administrator email address.
+- `ADMIN_BOOTSTRAP_PASSWORD` — a unique password of 16–128 characters.
+
+Run the provisioning command once from the backend workspace:
+
+```bash
+npm run admin:provision
+```
+
+Or from the monorepo root with the package manager workspace command:
+
+```bash
+npm run admin:provision --workspace=@xbundle/backend
+```
+
+The command creates the administrator if the email is new. If it already exists, it updates the password hash, adds the Admin role, and increments the token version to revoke existing sessions. It never writes the plaintext password to the repository or logs it. After provisioning, remove the temporary bootstrap password from the hosting environment. Keep the account password private and change it if it has been shared in an insecure channel.
