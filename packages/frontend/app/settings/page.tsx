@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTheme } from "@/app/providers";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import {
-  ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleHelp, FileText,
+  ArrowLeft, Check, ChevronRight, CircleHelp, FileText,
   LockKeyhole, Monitor, Moon, Palette, ShieldCheck, Sun, UserRound,
 } from "lucide-react";
 
