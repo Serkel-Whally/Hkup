@@ -3,8 +3,8 @@ import { InfoPage } from "../components/info-page";
 
 export default function AboutPage() {
   return (
-    <InfoPage title="About Cellulite Bundle">
-      <p>Cellulite Bundle is a mobile-data bundle storefront for customers in Ghana. It brings offers for MTN, Telecel, and AirtelTigo together so customers can compare available bundles and place an order for themselves or another recipient.</p>
+    <InfoPage title="About CelluLite Data">
+      <p>CelluLite Data is a mobile-data bundle storefront for customers in Ghana. It brings offers for MTN, Telecel, and AirtelTigo together so customers can compare available bundles and place an order for themselves or another recipient.</p>
 
       <section>
         <h2 className="text-xl font-semibold text-slate-900">How it works</h2>
