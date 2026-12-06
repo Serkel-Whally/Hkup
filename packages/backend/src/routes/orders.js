@@ -3,6 +3,7 @@ const { v4: uuid } = require('uuid');
 const Bundle = require('../models/Bundle');
 const Order = require('../models/Order');
 const { requireAuth } = require('../middleware/auth');
+const { normalizeGhanaPhone } = require('../utils/phone');
 
 const router = express.Router();
 
@@ -15,8 +16,8 @@ router.post('/', requireAuth, async (req, res) => {
     const bundle = await Bundle.findOne({ bundleId, active: true }).lean();
     if (!bundle) return res.status(404).json({ error: 'Bundle not found or unavailable' });
 
-    const normalizedRecipient = recipientPhone.replace(/[\s()-]/g, '').trim();
-    if (!/^(?:0[2-9]\d{8}|(?:\+?233)[2-9]\d{8})$/.test(normalizedRecipient)) {
+    const normalizedRecipient = normalizeGhanaPhone(recipientPhone);
+    if (!normalizedRecipient) {
       return res.status(400).json({ error: 'Invalid Ghana recipient phone number' });
     }
     if (!['Card', 'Mobile Money'].includes(paymentMethod) || paymentProvider !== 'Paystack') {
