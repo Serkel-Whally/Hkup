@@ -199,6 +199,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
       } }
     );
     let updatedOrder = await Order.findOne({ _id: order._id, userId: req.user._id });
+    if (!updatedOrder || updatedOrder.paymentStatus !== 'PAID') {
+      return res.status(409).json({ error: 'Payment state changed while verification was processing. Refresh your transactions.' });
+    }
     await notifyOrder(req.user._id, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
     if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
       try {
@@ -249,30 +252,34 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
       && String(data.currency || '').toUpperCase() === order.currency;
 
     if (paymentSucceeded) {
-      await Order.updateOne(
+      const updateResult = await Order.updateOne(
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
         { $set: {
           paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: new Date(),
           providerPaymentId: data.id ? String(data.id) : reference,
         } }
       );
-      await notifyOrder(order.userId, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
-      if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
-        try {
-          await submitPaidOrder(reference);
-        } catch (dispatchError) {
-          console.error('Automatic fulfillment dispatch failed:', dispatchError.message || dispatchError);
+      if (updateResult.modifiedCount > 0) {
+        await notifyOrder(order.userId, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
+        if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
+          try {
+            await submitPaidOrder(reference);
+          } catch (dispatchError) {
+            console.error('Automatic fulfillment dispatch failed:', dispatchError.message || dispatchError);
+          }
         }
       }
     } else {
-      await Order.updateOne(
+      const updateResult = await Order.updateOne(
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
         { $set: {
           paymentStatus: 'FAILED', orderStatus: 'FAILED',
           failureReason: event === 'charge.success' ? 'Payment amount or currency mismatch' : 'Payment was not successful',
         } }
       );
-      await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
+      if (updateResult.modifiedCount > 0) {
+        await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
+      }
     }
     return res.json({ received: true });
   } catch (err) {
