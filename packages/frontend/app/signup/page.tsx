@@ -37,8 +37,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (password.length < 10 || password.length > 128) {
+      setError("Password must be between 10 and 128 characters long.");
       return;
     }
 
