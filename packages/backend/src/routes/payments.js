@@ -14,6 +14,48 @@ function getPaymentCallbackUrl() {
   return new URL('/payment/verify', configuredOrigins[0]).toString();
 }
 
+router.post('/datamines/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const secret = process.env.DATAMINES_WEBHOOK_SECRET || '';
+    const signature = req.get('X-DataMines-Signature') || '';
+    if (!secret || !Buffer.isBuffer(req.body) || !/^sha256=[a-f0-9]{64}$/i.test(signature)) {
+      return res.status(401).end();
+    }
+    const expected = `sha256=${crypto.createHmac('sha256', secret).update(req.body).digest('hex')}`;
+    const expectedBuffer = Buffer.from(expected);
+    const suppliedBuffer = Buffer.from(signature);
+    if (expectedBuffer.length !== suppliedBuffer.length
+      || !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) return res.status(401).end();
+
+    const payload = JSON.parse(req.body.toString('utf8'));
+    const providerOrder = payload.order || {};
+    const localOrderId = providerOrder.client_ref;
+    const event = String(payload.event || req.get('X-DataMines-Event') || '').toLowerCase();
+    if (!localOrderId || !['order.processing', 'order.delivered', 'order.failed', 'order.refunded'].includes(event)) {
+      return res.json({ received: true });
+    }
+
+    const next = event === 'order.delivered'
+      ? { orderStatus: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: new Date(), failureReason: null }
+      : event === 'order.failed' || event === 'order.refunded'
+        ? { orderStatus: 'FAILED', fulfillmentStatus: 'FAILED', failureReason: `Data Mines reported ${event}` }
+        : { orderStatus: 'PROCESSING', fulfillmentStatus: 'PROCESSING' };
+
+    await Order.updateOne(
+      {
+        orderId: localOrderId,
+        fulfillmentProvider: 'DATAMINES',
+        orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] },
+      },
+      { $set: { ...next, providerReference: providerOrder.reference || undefined } }
+    );
+    return res.json({ received: true });
+  } catch (err) {
+    console.error('Data Mines webhook error:', err.message || err);
+    return res.status(400).end();
+  }
+});
+
 router.post('/paystack/initialize', express.json(), requireAuth, async (req, res) => {
   try {
     const { orderId } = req.body || {};
