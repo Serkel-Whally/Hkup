@@ -23,7 +23,7 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#0879c9] text-lg font-black text-white shadow-lg shadow-sky-900/15">C</span>
-            <span className="text-lg font-extrabold tracking-tight text-[#142238]">CelluLite <span className="text-[#0879c9]"Data</span></span>
+            <span className="text-lg font-extrabold tracking-tight text-[#142238]">CelluLite <span className="text-[#0879c9]">Data</span></span>
           </Link>
           <nav className="flex items-center gap-2 sm:gap-4" aria-label="Account navigation">
             <ThemeToggle />
