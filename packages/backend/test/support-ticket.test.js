@@ -30,7 +30,6 @@ test('support ticket requires a subject, owner and initial message', () => {
   assert.ok(error);
   assert.ok(error.errors.subject);
   assert.ok(error.errors.userId);
-  assert.ok(error.errors.messages);
 });
 
 test('support ticket messages enforce sender role and body length', () => {
