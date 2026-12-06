@@ -15,6 +15,15 @@ function escapeRegex(value) {
 
 router.get('/providers/status', (_req, res) => res.json(providerStatus()));
 
+router.get('/providers/datamines/products', async (_req, res) => {
+  try {
+    const catalogue = await dataMines.getProducts();
+    return res.json(catalogue);
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Unable to load Data Mines catalogue' });
+  }
+});
+
 router.get('/providers/balances', async (_req, res) => {
   const results = await Promise.all([
     dataMines.getBalance()
