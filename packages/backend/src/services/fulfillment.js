@@ -28,6 +28,16 @@ async function submitPaidOrder(orderId) {
   if (!bundle) throw new Error('The purchased bundle no longer exists');
 
   const providerName = String(bundle.provider || process.env.DATA_PROVIDER_DEFAULT || 'DATAMINES').toUpperCase();
+  if (providerName === 'DATAMINES' && !Number.isInteger(Number(bundle.dataMinesProductId))) {
+    const error = new Error('This bundle has no Data Mines product ID mapping');
+    error.statusCode = 409;
+    throw error;
+  }
+  if (providerName === 'TECHLINK' && !(bundle.techlinkProductName || `${order.network} ${order.bundleSize}`).trim()) {
+    const error = new Error('This bundle has no Techlink product name mapping');
+    error.statusCode = 409;
+    throw error;
+  }
   const claim = await Order.findOneAndUpdate(
     { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED'] }, providerReference: null },
     { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING' } },
