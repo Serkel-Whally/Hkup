@@ -6,68 +6,34 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
-    const {
-      network,
-      bundleId,
-      bundleSize,
-      validity,
-      recipientPhone,
-      paymentMethod = 'Wallet',
-      paymentProvider = null,
-    } = req.body || {};
-
-    if (!network || !recipientPhone || !bundleSize) {
-      return res.status(400).json({ error: 'network, bundleSize and recipientPhone are required' });
+    const { bundleId, recipientPhone, paymentMethod = 'Card', paymentProvider = 'Paystack' } = req.body || {};
+    if (!bundleId || typeof recipientPhone !== 'string') {
+      return res.status(400).json({ error: 'bundleId and recipientPhone are required' });
     }
+    const bundle = await Bundle.findOne({ bundleId, active: true }).lean();
+    if (!bundle) return res.status(404).json({ error: 'Bundle not found or unavailable' });
 
-    const bundle = bundleId
-      ? await Bundle.findOne({ bundleId, active: true })
-      : await Bundle.findOne({ network, size: bundleSize, active: true }).sort({ price: 1 });
-
-    if (!bundle) {
-      return res.status(404).json({ error: 'Bundle not found' });
-    }
-
-    const normalizedRecipient = String(recipientPhone).replace(/\s+/g, '').trim();
+    const normalizedRecipient = recipientPhone.replace(/[\s()-]/g, '').trim();
     if (!/^(?:0[2-9]\d{8}|(?:\+?233)[2-9]\d{8})$/.test(normalizedRecipient)) {
-      return res.status(400).json({ error: 'Invalid recipient phone number' });
+      return res.status(400).json({ error: 'Invalid Ghana recipient phone number' });
+    }
+    if (!['Card', 'Mobile Money'].includes(paymentMethod) || paymentProvider !== 'Paystack') {
+      return res.status(400).json({ error: 'Unsupported payment method' });
     }
 
     const orderId = `CLD-${Date.now()}-${uuid().slice(0, 8).toUpperCase()}`;
-    let userId = null;
-    const authorization = req.headers.authorization || '';
-    if (authorization.startsWith('Bearer ')) {
-      try {
-        const jwt = require('jsonwebtoken');
-        const payload = jwt.verify(authorization.slice(7), process.env.JWT_SECRET || 'change_this_secret');
-        userId = payload.sub;
-      } catch (_) {}
-    }
-
-    const order = new Order({
-      orderId,
-      userId,
-      planId: bundle.bundleId || null,
-      bundleId: bundle.bundleId,
-      network: bundle.network,
-      bundleSize: bundle.size,
-      validity: bundle.validity,
-      recipientPhone,
-      amount: bundle.price,
-      currency: 'GHS',
-      paymentStatus: 'PENDING',
-      orderStatus: 'AWAITING_PAYMENT',
-      paymentMethod,
-      paymentProvider,
+    const order = await Order.create({
+      orderId, userId: req.user._id, planId: bundle.bundleId, bundleId: bundle.bundleId,
+      network: bundle.network, bundleSize: bundle.size, validity: bundle.validity,
+      recipientPhone: normalizedRecipient, amount: bundle.price, currency: 'GHS',
+      paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT', paymentMethod, paymentProvider,
     });
-
-    await order.save();
-    res.status(201).json({ order });
+    return res.status(201).json({ order });
   } catch (err) {
     console.error('Create order error:', err);
-    res.status(500).json({ error: 'Server error' });
+    return res.status(500).json({ error: 'Unable to create order' });
   }
 });
 
@@ -77,21 +43,18 @@ router.get('/', requireAuth, async (req, res) => {
     res.json({ orders });
   } catch (err) {
     console.error('List orders error:', err);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Unable to load orders' });
   }
 });
 
 router.get('/:orderId', requireAuth, async (req, res) => {
   try {
-    const order = await Order.findOne({ orderId: req.params.orderId }).lean();
+    const order = await Order.findOne({ orderId: req.params.orderId, userId: req.user._id }).lean();
     if (!order) return res.status(404).json({ error: 'Order not found' });
-    if (String(order.userId) !== String(req.user._id)) {
-      return res.status(404).json({ error: 'Order not found' });
-    }
-    res.json(order);
+    return res.json(order);
   } catch (err) {
     console.error('Get order error:', err);
-    res.status(500).json({ error: 'Server error' });
+    return res.status(500).json({ error: 'Unable to load order' });
   }
 });
 

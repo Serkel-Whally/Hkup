@@ -1,27 +1,35 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+function getJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET must be configured with at least 32 characters');
+  }
+  return secret;
+}
+
 async function requireAuth(req, res, next) {
   const authorization = req.headers.authorization || '';
-  const token = authorization.startsWith('Bearer ')
-    ? authorization.slice(7)
-    : null;
-
-  if (!token) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET || 'change_this_secret');
-    const user = await User.findById(payload.sub).lean();
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid session' });
-    }
+    const payload = jwt.verify(token, getJwtSecret());
+    const user = await User.findById(payload.sub).select('-passwordHash').lean();
+    if (!user) return res.status(401).json({ error: 'Invalid session' });
     req.user = user;
-    next();
+    return next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
 
-module.exports = { requireAuth };
+function requireAdmin(req, res, next) {
+  if (!req.user || !Array.isArray(req.user.roles) || !req.user.roles.includes('Admin')) {
+    return res.status(403).json({ error: 'Administrator access required' });
+  }
+  return next();
+}
+
+module.exports = { requireAuth, requireAdmin, getJwtSecret };

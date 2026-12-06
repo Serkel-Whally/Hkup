@@ -1,10 +1,10 @@
 const express = require('express');
 require('dotenv').config();
 const cookieParser = require('cookie-parser');
-const bodyParser = require('body-parser');
 const cors = require('cors');
 
 const { connect } = require('./db');
+const { getJwtSecret } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
 const bundlesRoutes = require('./routes/bundles');
 const ordersRoutes = require('./routes/orders');
@@ -15,14 +15,26 @@ const walletsRoutes = require('./routes/wallets');
 const PORT = process.env.PORT || 5000;
 
 async function start() {
+  getJwtSecret();
+  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI must be configured');
   await connect();
   console.log('Connected to MongoDB');
 
   const app = express();
-  app.use(cors({ origin: true, credentials: true }));
+  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    credentials: true,
+  }));
   app.use(cookieParser());
+  // Mount signed webhook routes before JSON parsing to preserve the raw request body.
   app.use('/api/payments', paymentsRoutes);
-  app.use(bodyParser.json());
+  app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/auth', authRoutes);
   app.use('/api/bundles', bundlesRoutes);
@@ -30,12 +42,10 @@ async function start() {
   app.use('/api', miscRoutes);
   app.use('/api/wallets', walletsRoutes);
 
-  app.listen(PORT, () => {
-    console.log(`xBundle backend listening on http://localhost:${PORT}`);
-  });
+  app.listen(PORT, () => console.log(`Hkup backend listening on port ${PORT}`));
 }
 
 start().catch((err) => {
-  console.error('Failed to start:', err);
+  console.error('Failed to start:', err.message || err);
   process.exit(1);
 });

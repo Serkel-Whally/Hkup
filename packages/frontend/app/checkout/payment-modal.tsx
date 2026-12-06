@@ -173,11 +173,13 @@ export function PaymentModal({
         paymentMethod,
       });
 
-      // Generate a unique reference using the order ID
-      const reference = order?.orderId || `HKUP-${network}-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-
-      // Convert to pesewas (multiply by 100)
-      const amountInPesewas = Math.round(amount * 100);
+      // The server creates the canonical order reference and price. Never charge
+      // a client-parsed display price or generate a reference outside that order.
+      if (!order?.orderId || !Number.isFinite(Number(order.amount)) || Number(order.amount) <= 0) {
+        throw new Error("The order could not be priced securely. Please try again.");
+      }
+      const reference = order.orderId;
+      const amountInPesewas = Math.round(Number(order.amount) * 100);
 
       // Initialize Paystack payment
       const handler = (window as any).PaystackPop.setup({
@@ -221,7 +223,7 @@ export function PaymentModal({
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
             const verificationResponse = await fetch(`${apiUrl}/api/payments/paystack/verify`, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", ...authHeaders() },
               body: JSON.stringify({ reference: response.reference }),
             });
             const verification = await verificationResponse.json();

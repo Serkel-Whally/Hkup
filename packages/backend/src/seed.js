@@ -1,24 +1,25 @@
-const { connect } = require('./db');
+const { connect, mongoose } = require('./db');
 const User = require('./models/User');
 const Bundle = require('./models/Bundle');
 const bcrypt = require('bcryptjs');
 
 async function seed() {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword || adminPassword.length < 16) {
+    throw new Error('Set SEED_ADMIN_EMAIL and a SEED_ADMIN_PASSWORD of at least 16 characters before seeding');
+  }
   await connect();
-  console.log('Seeding xBundle database...');
+  console.log('Seeding Hkup database...');
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@cellulite.com';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMeNow@99!';
-
-  let admin = await User.findOne({ email: adminEmail });
+  const normalizedEmail = adminEmail.trim().toLowerCase();
+  let admin = await User.findOne({ email: normalizedEmail });
   if (!admin) {
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(adminPassword, salt);
-    admin = new User({ name: 'Admin', email: adminEmail, passwordHash, roles: ['Admin'] });
-    await admin.save();
-    console.log('Created admin user:', adminEmail);
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+    admin = await User.create({ name: 'Admin', email: normalizedEmail, passwordHash, roles: ['Admin'] });
+    console.log('Created admin user:', normalizedEmail);
   } else {
-    console.log('Admin user already exists:', adminEmail);
+    console.log('Admin user already exists:', normalizedEmail);
   }
 
   const bundleSeed = [
@@ -30,20 +31,12 @@ async function seed() {
     { bundleId: 'airtel-2gb', network: 'AirtelTigo', size: '2GB', validity: '7 Days', price: 7.0, providerCost: 5.0, isPopular: false },
     { bundleId: 'airtel-12gb', network: 'AirtelTigo', size: '12GB', validity: '30 Days', price: 32.0, providerCost: 23.0, isPopular: true },
   ];
-
   for (const bundle of bundleSeed) {
-    const exists = await Bundle.findOne({ bundleId: bundle.bundleId });
-    if (!exists) {
-      await new Bundle({ ...bundle, active: true }).save();
-      console.log('Created bundle', bundle.bundleId);
-    }
+    await Bundle.updateOne({ bundleId: bundle.bundleId }, { $setOnInsert: { ...bundle, active: true } }, { upsert: true });
   }
-
   console.log('Seeding complete');
-  process.exit(0);
 }
 
-seed().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+seed()
+  .catch((err) => { console.error(err); process.exitCode = 1; })
+  .finally(async () => { await mongoose.disconnect(); });
