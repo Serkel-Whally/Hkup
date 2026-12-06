@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, ChevronLeft,
   ChevronRight, CircleAlert, CircleDollarSign, Clock3, LayoutDashboard, LogOut,
@@ -24,7 +24,6 @@ const date = (value: string) => value ? new Intl.DateTimeFormat("en-GH", { dateS
 
 export default function AdminApp({ initialSection = "overview" }: { initialSection?: string }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [token, setToken] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [email, setEmail] = useState("");
