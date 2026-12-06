@@ -98,7 +98,7 @@ export default function LoginPage() {
               <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
               Remember me
             </label>
-            <Link href="/login" className="font-medium text-sky-600 hover:text-sky-700">
+            <Link href="/forgot-password" className="font-medium text-sky-600 hover:text-sky-700">
               Forgot password?
             </Link>
           </div>
