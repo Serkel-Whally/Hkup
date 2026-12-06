@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { requireAuth, requireAdmin, getJwtSecret } = require('../src/middleware/auth');
+const { requireAuth, requireAdmin, getJwtSecret, isTokenVersionCurrent } = require('../src/middleware/auth');
 const { normalizeGhanaPhone } = require('../src/utils/phone');
 
 function responseRecorder() {
@@ -52,4 +52,11 @@ test('Ghana phone validation strips common formatting and rejects invalid number
   assert.equal(normalizeGhanaPhone('+233 24-123-4567'), '+233241234567');
   assert.equal(normalizeGhanaPhone('12345'), null);
   assert.equal(normalizeGhanaPhone(null), null);
+});
+
+test('token versioning preserves legacy sessions until revoked and rejects stale sessions afterward', () => {
+  assert.equal(isTokenVersionCurrent({}, { tokenVersion: 0 }), true);
+  assert.equal(isTokenVersionCurrent({ ver: 2 }, { tokenVersion: 2 }), true);
+  assert.equal(isTokenVersionCurrent({ ver: 1 }, { tokenVersion: 2 }), false);
+  assert.equal(isTokenVersionCurrent({}, { tokenVersion: 1 }), false);
 });
