@@ -66,8 +66,8 @@ export default function ProfilePage() {
               <Action href="/wallet" icon={<Wallet size={17} />} title="Wallet" description="View your wallet and activity" />
               <Action href="/buy-data" icon={<ArrowUpRight size={17} />} title="Buy data" description="Explore available bundles" />
             </Panel>
-            <Panel title="Preferences & help" description="Manage updates and get assistance" icon={<Bell size={18} />}>
-              <Action href="/notifications" icon={<Bell size={17} />} title="Notifications" description="View account updates" />
+            <Panel title="Preferences & settings" description="Customise your account experience" icon={<Bell size={18} />}>
+              <Action href="/settings" icon={<LockKeyhole size={17} />} title="Settings" description="Appearance, account and privacy options" />
               <Action href="/support" icon={<CircleHelp size={17} />} title="Help and support" description="Find answers about orders and payments" />
             </Panel>
           </div>
