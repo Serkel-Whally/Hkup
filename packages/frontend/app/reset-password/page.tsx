@@ -15,7 +15,9 @@ export default function ResetPasswordPage() {
   const [completed, setCompleted] = useState(false);
 
   useEffect(() => {
-    setToken(new URLSearchParams(window.location.search).get("token") || "");
+    const resetToken = new URLSearchParams(window.location.search).get("token") || "";
+    setToken(resetToken);
+    if (resetToken) window.history.replaceState({}, "", "/reset-password");
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
