@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { requireAuth, getJwtSecret } = require('../middleware/auth');
 const { createNotification } = require('../services/notifications');
+const { normalizeGhanaPhone } = require('../utils/phone');
 
 const router = express.Router();
 const JWT_EXPIRES_IN = '7d';
@@ -71,6 +72,35 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ error: 'Unable to sign in' });
+  }
+});
+
+router.patch('/profile', requireAuth, async (req, res) => {
+  try {
+    const { name, phone } = req.body || {};
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+      return res.status(400).json({ error: 'Enter a name between 1 and 100 characters' });
+    }
+    if (typeof phone !== 'string') {
+      return res.status(400).json({ error: 'Enter a valid Ghana phone number' });
+    }
+    const trimmedPhone = phone.trim();
+    const normalizedPhone = trimmedPhone ? normalizeGhanaPhone(trimmedPhone) : '';
+    if (trimmedPhone && !normalizedPhone) {
+      return res.status(400).json({ error: 'Enter a valid Ghana phone number, such as 0241234567' });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { name: name.trim(), phone: normalizedPhone } },
+      { new: true, runValidators: true, projection: { passwordHash: 0 } }
+    ).lean();
+    if (!user) return res.status(404).json({ error: 'Account not found' });
+    return res.json({
+      user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
+    });
+  } catch (err) {
+    console.error('Profile update error:', err.message || err);
+    return res.status(500).json({ error: 'Unable to update profile' });
   }
 });
 
