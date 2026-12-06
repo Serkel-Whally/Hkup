@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: cellulite-data-api
+    runtime: node
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: Hkup
+    rootDir: packages/backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_URL
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
