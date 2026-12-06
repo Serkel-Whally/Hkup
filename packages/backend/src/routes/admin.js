@@ -118,6 +118,39 @@ router.patch('/bundles/:bundleId/status', async (req, res) => {
   }
 });
 
+router.get('/customers/:customerId', async (req, res) => {
+  try {
+    if (!/^[a-f\\d]{24}$/i.test(req.params.customerId)) {
+      return res.status(400).json({ error: 'Invalid customer ID' });
+    }
+    const customer = await User.findOne({ _id: req.params.customerId, roles: 'User' })
+      .select('name email phone roles createdAt').lean();
+    if (!customer) return res.status(404).json({ error: 'Customer not found' });
+    const [summary, recentOrders] = await Promise.all([
+      Order.aggregate([
+        { $match: { userId: customer._id } },
+        { $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          paidOrders: { $sum: { $cond: [{ $in: ['$paymentStatus', ['PAID', 'REFUNDED']] }, 1, 0] } },
+          totalPaid: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] } },
+          totalRefunded: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, '$amount', 0] } },
+        } },
+      ]),
+      Order.find({ userId: customer._id }).sort({ createdAt: -1 }).limit(20)
+        .select('orderId network bundleSize amount paymentStatus orderStatus fulfillmentStatus createdAt paidAt completedAt').lean(),
+    ]);
+    return res.json({
+      customer,
+      summary: summary[0] || { totalOrders: 0, paidOrders: 0, totalPaid: 0, totalRefunded: 0 },
+      recentOrders,
+    });
+  } catch (err) {
+    console.error('Admin customer detail error:', err);
+    return res.status(500).json({ error: 'Unable to load customer details' });
+  }
+});
+
 router.get('/customers', async (req, res) => {
   try {
     const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
@@ -140,6 +173,58 @@ router.get('/customers', async (req, res) => {
   } catch (err) {
     console.error('Admin list customers error:', err);
     return res.status(500).json({ error: 'Unable to load customers' });
+  }
+});
+
+router.get('/reports/financial', async (req, res) => {
+  try {
+    const end = req.query.to ? new Date(req.query.to) : new Date();
+    const start = req.query.from ? new Date(req.query.from) : new Date(end.getTime() - 29 * 86400000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+      return res.status(400).json({ error: 'A valid report date range is required' });
+    }
+    if (end.getTime() - start.getTime() > 366 * 86400000) {
+      return res.status(400).json({ error: 'Financial reports are limited to 366 days per request' });
+    }
+    end.setHours(23, 59, 59, 999);
+    const rows = await Order.aggregate([
+      { $match: {
+        $or: [
+          { paymentStatus: 'PAID', paidAt: { $gte: start, $lte: end } },
+          { paymentStatus: 'REFUNDED', refundedAt: { $gte: start, $lte: end } },
+          { paymentStatus: 'PAID', paidAt: null, createdAt: { $gte: start, $lte: end } },
+          { paymentStatus: 'REFUNDED', refundedAt: null, createdAt: { $gte: start, $lte: end } },
+        ],
+      } },
+      { $project: {
+        reportDate: { $dateToString: { format: '%Y-%m-%d', date: { $ifNull: ['$paidAt', { $ifNull: ['$refundedAt', '$createdAt'] }] }, timezone: 'Africa/Accra' } },
+        paymentStatus: 1, amount: 1,
+      } },
+      { $group: {
+        _id: '$reportDate',
+        paidCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, 1, 0] } },
+        refundedCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, 1, 0] } },
+        grossCollected: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] } },
+        refunds: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, '$amount', 0] } },
+      } },
+      { $sort: { _id: 1 } },
+    ]);
+    const totals = rows.reduce((acc, row) => ({
+      paidCount: acc.paidCount + row.paidCount,
+      refundedCount: acc.refundedCount + row.refundedCount,
+      grossCollected: acc.grossCollected + row.grossCollected,
+      refunds: acc.refunds + row.refunds,
+    }), { paidCount: 0, refundedCount: 0, grossCollected: 0, refunds: 0 });
+    return res.json({
+      currency: 'GHS',
+      range: { from: start.toISOString(), to: end.toISOString() },
+      totals: { ...totals, netCollected: totals.grossCollected - totals.refunds },
+      daily: rows.map(row => ({ date: row._id, ...row, netCollected: row.grossCollected - row.refunds })),
+      note: 'Based on recorded order payment states; this is not a bank settlement or provider wallet reconciliation report.',
+    });
+  } catch (err) {
+    console.error('Admin financial report error:', err);
+    return res.status(500).json({ error: 'Unable to generate financial report' });
   }
 });
 
