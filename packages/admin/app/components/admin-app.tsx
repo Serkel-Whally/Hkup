@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, ChevronLeft, MessageCircle,
-  ChevronRight, CircleAlert, CircleDollarSign, Clock3, LayoutDashboard, LogOut,
+  Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, MessageCircle,
+  CircleAlert, CircleDollarSign, LayoutDashboard, LogOut,
   Menu, RefreshCw, Search, ShieldCheck, Signal, Users,
   X
 } from "lucide-react";
@@ -63,18 +63,18 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
 
   const headers = useMemo(() => ({ "Content-Type": "application/json", Authorization: `Bearer ${token}` }), [token]);
 
-  async function api(path: string, init: RequestInit = {}) {
+  const signOut = useCallback(() => {
+    localStorage.removeItem("cellulite-admin-token");
+    setToken(""); setUser(null); setOverview(null); setOrders([]); setBundles([]);
+  }, []);
+
+  const api = useCallback(async (path: string, init: RequestInit = {}) => {
     const response = await fetch(`${API}${path}`, { ...init, headers: { ...headers, ...(init.headers || {}) } });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) { signOut(); throw new Error("Your session expired. Please sign in again."); }
     if (!response.ok) throw new Error(data.error || "The request could not be completed.");
     return data;
-  }
-
-  function signOut() {
-    localStorage.removeItem("cellulite-admin-token");
-    setToken(""); setUser(null); setOverview(null); setOrders([]); setBundles([]);
-  }
+  }, [headers, signOut]);
 
   async function verifySession(value: string) {
     const response = await fetch(`${API}/api/auth/me`, { headers: { Authorization: `Bearer ${value}` } });
@@ -139,7 +139,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
     };
     const timer = window.setTimeout(load, section === "orders" ? 250 : 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [token, user, section, status, query, refreshKey, reportFrom, reportTo, orderId, auditPage, supportStatusFilter]);
+  }, [token, user, section, status, query, refreshKey, reportFrom, reportTo, orderId, auditPage, supportStatusFilter, api]);
 
   async function login(event: React.FormEvent) {
     event.preventDefault(); setLoginBusy(true); setError("");
