@@ -28,6 +28,11 @@ async function submitPaidOrder(orderId) {
   if (!bundle) throw new Error('The purchased bundle no longer exists');
 
   const providerName = String(bundle.provider || process.env.DATA_PROVIDER_DEFAULT || 'DATAMINES').toUpperCase();
+  if (!['DATAMINES', 'TECHLINK'].includes(providerName)) {
+    const error = new Error('Unsupported fulfillment provider configured for this bundle');
+    error.statusCode = 409;
+    throw error;
+  }
   if (providerName === 'DATAMINES' && (!Number.isInteger(Number(bundle.dataMinesProductId)) || Number(bundle.dataMinesProductId) <= 0)) {
     const error = new Error('This bundle has no Data Mines product ID mapping');
     error.statusCode = 409;
