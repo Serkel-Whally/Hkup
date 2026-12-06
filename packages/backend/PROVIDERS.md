@@ -56,4 +56,4 @@ All endpoints below require an authenticated administrator:
 
 ## Current integration boundary
 
-Provider adapters, bundle mapping, administrator dispatch, provider balance checks and signed Data Mines webhook handling are implemented. Live operation still requires the account credentials, correct bundle mappings, provider wallet funding, and sandbox testing. Do not enable live fulfillment until those checks are complete.
+Provider adapters, bundle mapping, administrator dispatch, provider balance checks, signed Data Mines webhooks, and token-protected Techlink callbacks are implemented. Live operation still requires the account credentials, correct bundle mappings, provider wallet funding, and sandbox testing. Do not enable live fulfillment until those checks are complete.
