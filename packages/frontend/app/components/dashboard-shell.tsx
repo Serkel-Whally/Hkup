@@ -101,9 +101,26 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	}, [pathname, redirectToLogin]);
 
 	async function logout() {
-		clearAuthSession();
-		router.replace("/login");
-		toast.success("Logged out", { description: "You have been signed out securely." });
+		let serverRevoked = false;
+		try {
+			const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+			const response = await fetch(`${apiUrl}/api/auth/logout`, {
+				method: "POST",
+				headers: authHeaders(),
+				cache: "no-store",
+			});
+			serverRevoked = response.ok;
+		} catch {
+			serverRevoked = false;
+		} finally {
+			clearAuthSession();
+			router.replace("/login");
+		}
+		if (serverRevoked) {
+			toast.success("Logged out", { description: "Your active sessions have been revoked." });
+		} else {
+			toast.warning("Signed out on this device", { description: "We couldn't reach the server to revoke other active sessions." });
+		}
 	}
 
 	useEffect(() => {
