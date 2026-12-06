@@ -1,11 +1,11 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../providers";
 
 export function ThemeToggle() {
   const { theme, cycleTheme } = useTheme();
-  const Icon = theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
+  const Icon = theme === "dark" ? Moon : Sun;
 
   return (
     <button
