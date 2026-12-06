@@ -6,6 +6,7 @@ const userSchema = new Schema({
   passwordHash: { type: String },
   phone: { type: String },
   roles: { type: [String], default: ['User'] },
+  tokenVersion: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now }
 });
 
