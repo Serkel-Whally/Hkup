@@ -9,7 +9,7 @@ function publicTicket(ticket) {
   return {
     id: String(ticket._id), ticketNumber: ticket.ticketNumber, subject: ticket.subject,
     category: ticket.category, priority: ticket.priority, status: ticket.status,
-    orderId: ticket.orderId || '', messages: ticket.messages || [],
+    orderId: ticket.orderId || '', messages: (ticket.messages || []).map(({ _id, senderRole, senderName, body, createdAt }) => ({ _id, senderRole, senderName, body, createdAt })),
     lastMessageAt: ticket.lastMessageAt, createdAt: ticket.createdAt, updatedAt: ticket.updatedAt,
   };
 }
