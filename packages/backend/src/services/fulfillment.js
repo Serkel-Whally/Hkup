@@ -4,8 +4,8 @@ const Bundle = require('../models/Bundle');
 const { dataMines, techlink } = require('./providers');
 
 function mapDataMinesStatus(status) {
-  if (status === 'success' || status === 'delivered') return 'COMPLETED';
-  if (status === 'failed' || status === 'refunded') return 'FAILED';
+  if (['success', 'completed', 'delivered'].includes(status)) return 'COMPLETED';
+  if (['failed', 'refunded', 'rejected', 'cancelled'].includes(status)) return 'FAILED';
   return 'PROCESSING';
 }
 
@@ -76,6 +76,7 @@ async function submitPaidOrder(orderId) {
         network: claim.network === 'AirtelTigo' ? 'AT' : claim.network.toUpperCase(),
         phone: claim.recipientPhone,
         size: String(claim.bundleSize).replace(/\s*GB/i, ''),
+        callbackUrl: new URL(\`/api/payments/techlink/webhook/\${callbackToken}\`, process.env.BACKEND_URL).toString(),
       });
     } else {
       throw new Error('Unsupported fulfillment provider configured for this bundle');
