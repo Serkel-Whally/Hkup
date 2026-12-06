@@ -2,7 +2,7 @@ const { Schema, model } = require('mongoose');
 
 const orderSchema = new Schema({
   orderId: { type: String, required: true, unique: true },
-  userId: { type: Schema.Types.ObjectId, ref: 'User', required: false },
+  userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   planId: { type: String, default: null },
   bundleId: { type: String, default: null },
   network: { type: String, default: null },
@@ -31,5 +31,8 @@ const orderSchema = new Schema({
   completedAt: { type: Date, default: null },
   refundedAt: { type: Date, default: null },
 });
+
+orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index({ orderStatus: 1, createdAt: -1 });
 
 module.exports = model('Order', orderSchema);
