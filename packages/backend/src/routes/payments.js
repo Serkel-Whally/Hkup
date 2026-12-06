@@ -270,6 +270,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
           failureReason: event === 'charge.success' ? 'Payment amount or currency mismatch' : 'Payment was not successful',
         } }
       );
+      await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
     }
     return res.json({ received: true });
   } catch (err) {
