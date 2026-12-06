@@ -235,7 +235,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
 
     const walletFunding = await WalletTransaction.findOne({ reference });
     if (walletFunding) {
-      if (event === 'charge.success') await settleWalletFunding(reference, data);
+      await settleWalletFunding(reference, data);
       return res.json({ received: true });
     }
 
