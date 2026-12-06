@@ -23,7 +23,7 @@ export default function SettingsPage() {
           <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 transition hover:text-sky-900"><ArrowLeft size={16} /> Back to profile</Link>
           <p className="mt-6 text-xs font-extrabold uppercase tracking-[.16em] text-sky-600">Personalise your experience</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Settings</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage how Hkup looks and find the tools for your account.</p>
+          <p className="mt-1 text-sm text-slate-500">Manage how CelluLite Data looks and find the tools for your account.</p>
         </div>
 
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
@@ -61,9 +61,9 @@ export default function SettingsPage() {
             <div><h2 className="font-extrabold text-slate-900">Security & privacy</h2><p className="mt-1 text-xs text-slate-500">Helpful guidance for keeping your account safe.</p></div>
           </div>
           <div className="space-y-1 p-3 sm:p-4">
-            <div className="flex items-start gap-3 rounded-xl p-3"><LockKeyhole size={18} className="mt-0.5 text-slate-500" /><div><p className="text-sm font-bold text-slate-800">Keep your sign-in details safe</p><p className="mt-1 text-xs leading-5 text-slate-500">Never share your password, one-time passcode or mobile-money PIN. Hkup will not ask you to disclose your PIN.</p></div></div>
+            <div className="flex items-start gap-3 rounded-xl p-3"><LockKeyhole size={18} className="mt-0.5 text-slate-500" /><div><p className="text-sm font-bold text-slate-800">Keep your sign-in details safe</p><p className="mt-1 text-xs leading-5 text-slate-500">Never share your password, one-time passcode or mobile-money PIN. CelluLite Data will not ask you to disclose your PIN.</p></div></div>
             <SettingsLink href="/privacy" icon={<ShieldCheck size={18} />} title="Privacy information" description="Read how the service handles your information" />
-            <SettingsLink href="/terms" icon={<FileText size={18} />} title="Terms of service" description="Review the terms for using Hkup" />
+            <SettingsLink href="/terms" icon={<FileText size={18} />} title="Terms of service" description="Review the terms for using CelluLite Data" />
           </div>
         </section>
 
