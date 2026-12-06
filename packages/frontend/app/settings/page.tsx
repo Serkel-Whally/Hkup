@@ -5,30 +5,16 @@ import { useTheme } from "@/app/providers";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import {
   ArrowLeft, Check, ChevronRight, CircleHelp, FileText,
-  LockKeyhole, Monitor, Moon, Palette, ShieldCheck, Sun, UserRound,
+  LockKeyhole, Moon, Palette, ShieldCheck, Sun, UserRound,
 } from "lucide-react";
 
 const themeOptions = [
   { value: "light", label: "Light", description: "A bright, clear appearance.", icon: Sun },
   { value: "dark", label: "Dark", description: "A darker interface for low-light use.", icon: Moon },
-  { value: "system", label: "System", description: "Follow your device appearance.", icon: Monitor },
 ] as const;
 
 export default function SettingsPage() {
-  const { theme, cycleTheme } = useTheme();
-
-  const chooseTheme = (value: string) => {
-    if (value === theme) return;
-    // The provider exposes a cycle action; advance until the requested mode is active.
-    const order = ["system", "light", "dark"];
-    const current = order.indexOf(theme);
-    const target = order.indexOf(value);
-    if (current >= 0 && target >= 0) {
-      for (let step = 0; step < (target - current + order.length) % order.length; step += 1) {
-        cycleTheme();
-      }
-    }
-  };
+  const { theme, setTheme } = useTheme();
 
   return (
     <DashboardShell active="/settings">
@@ -43,13 +29,13 @@ export default function SettingsPage() {
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
           <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
             <span className="rounded-xl bg-violet-50 p-2.5 text-violet-700"><Palette size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Appearance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Choose the look that feels comfortable. Your choice is saved on this device.</p></div>
+            <div><h2 className="font-extrabold text-slate-900">Appearance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Choose Light or Dark mode. Your choice is saved on this device.</p></div>
           </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
+          <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
             {themeOptions.map(({ value, label, description, icon: Icon }) => {
               const selected = theme === value;
               return (
-                <button key={value} type="button" onClick={() => chooseTheme(value)} aria-pressed={selected}
+                <button key={value} type="button" onClick={() => setTheme(value)} aria-pressed={selected}
                   className={`relative flex min-h-36 flex-col items-start rounded-2xl border p-4 text-left transition ${selected ? "border-sky-500 bg-sky-50/70 ring-2 ring-sky-100" : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"}`}>
                   <span className={`grid h-10 w-10 place-items-center rounded-xl ${selected ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600"}`}><Icon size={19} /></span>
                   <span className="mt-4 flex w-full items-center justify-between text-sm font-extrabold text-slate-900">{label}{selected ? <Check size={17} className="text-sky-700" /> : null}</span>
@@ -66,9 +52,7 @@ export default function SettingsPage() {
             <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><UserRound size={19} /></span>
             <div><h2 className="font-extrabold text-slate-900">Account</h2><p className="mt-1 text-xs text-slate-500">Review your personal information.</p></div>
           </div>
-          <div className="p-3 sm:p-4">
-            <SettingsLink href="/profile" icon={<UserRound size={18} />} title="Personal information" description="View your name, email address and phone number" />
-          </div>
+          <div className="p-3 sm:p-4"><SettingsLink href="/profile" icon={<UserRound size={18} />} title="Personal information" description="View your name, email address and phone number" /></div>
         </section>
 
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
