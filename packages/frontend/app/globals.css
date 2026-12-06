@@ -325,3 +325,52 @@ button, [role="button"], a[role="button"] {
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible !important;
+  }
+
+  #printable-receipt {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  #printable-receipt dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #printable-receipt dt,
+  #printable-receipt dd,
+  #printable-receipt p,
+  #printable-receipt h1 {
+    color: #111827 !important;
+  }
+
+  .print\\:hidden {
+    display: none !important;
+  }
+}
