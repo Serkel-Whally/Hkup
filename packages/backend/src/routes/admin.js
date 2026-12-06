@@ -132,7 +132,7 @@ router.get('/customers/:customerId', async (req, res) => {
         { $group: {
           _id: null,
           totalOrders: { $sum: 1 },
-          paidOrders: { $sum: { $cond: [{ $in: ['$paymentStatus', ['PAID', 'REFUNDED']] }, 1, 0] } },
+          paidOrders: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, 1, 0] } },
           totalPaid: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] } },
           totalRefunded: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, '$amount', 0] } },
         } },
