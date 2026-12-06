@@ -7,14 +7,8 @@ import {
   ShoppingBag, UserRound, ArrowRight, Inbox,
 } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import {
-  getStoredNotifications,
-  markAllNotificationsAsRead,
-  notifyNotificationsUpdated,
-  writeStoredNotifications,
-  type NotificationItem,
-} from "@/app/lib/notifications";
-import { getAuthSession } from "@/app/lib/auth";
+import type { NotificationItem } from "@/app/lib/notifications";
+import { authHeaders, getAuthSession } from "@/app/lib/auth";
 
 const kindLabels: Record<NotificationItem["kind"], string> = {
   system: "Service update",
@@ -47,9 +41,25 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [ready, setReady] = useState(false);
 
-  const refresh = useCallback(() => {
-    setNotifications(getStoredNotifications());
-    setReady(true);
+  const refresh = useCallback(async () => {
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const response = await fetch(`${apiUrl}/api/notifications`, {
+        headers: authHeaders(),
+        cache: "no-store",
+      });
+      if (response.status === 401) {
+        window.location.replace("/login?next=%2Fnotifications");
+        return;
+      }
+      if (!response.ok) throw new Error("Unable to load notifications");
+      const data = await response.json();
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+    } catch {
+      setNotifications([]);
+    } finally {
+      setReady(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -71,18 +81,24 @@ export default function NotificationsPage() {
     [notifications],
   );
 
-  function markOneAsRead(id: string) {
-    const next = notifications.map((notification) =>
-      notification.id === id ? { ...notification, unread: false } : notification,
-    );
-    writeStoredNotifications(next);
-    setNotifications(next);
-    notifyNotificationsUpdated();
+  async function markOneAsRead(id: string) {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    const response = await fetch(`${apiUrl}/api/notifications/${encodeURIComponent(id)}/read`, {
+      method: "PATCH",
+      headers: authHeaders(),
+    });
+    if (!response.ok) return;
+    setNotifications((current) => current.map((item) => item.id === id ? { ...item, unread: false } : item));
   }
 
-  function markAllAsRead() {
-    const next = markAllNotificationsAsRead();
-    setNotifications(next);
+  async function markAllAsRead() {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    const response = await fetch(`${apiUrl}/api/notifications/read-all`, {
+      method: "PATCH",
+      headers: authHeaders(),
+    });
+    if (!response.ok) return;
+    setNotifications((current) => current.map((item) => ({ ...item, unread: false })));
   }
 
   return (
@@ -143,7 +159,7 @@ export default function NotificationsPage() {
             </div>
           )}
         </section>
-        <p className="text-center text-xs text-slate-400">Notifications are currently saved on this device.</p>
+        <p className="text-center text-xs text-slate-400">Notifications are securely associated with your account.</p>
       </div>
     </DashboardShell>
   );
