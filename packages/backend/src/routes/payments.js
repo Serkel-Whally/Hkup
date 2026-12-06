@@ -172,6 +172,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
           { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
           { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment was not successful' } }
         );
+        await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
       }
       return res.status(400).json({ error: 'Payment has not been confirmed as successful' });
     }
@@ -182,6 +183,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
         { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment amount or currency mismatch' } }
       );
+      await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment could not be confirmed', 'We could not confirm the payment details. Please contact support before trying again.', 'amber');
       return res.status(400).json({ error: 'Payment amount or currency mismatch' });
     }
 
