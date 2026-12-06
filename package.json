@@ -5,13 +5,16 @@
   "private": true,
   "workspaces": [
     "packages/frontend",
-    "packages/backend"
+    "packages/backend",
+    "packages/admin"
   ],
   "scripts": {
     "dev": "concurrently \"yarn workspace @xbundle/frontend dev\" \"yarn workspace @xbundle/backend dev\"",
-    "build": "yarn workspace @xbundle/frontend build && yarn workspace @xbundle/backend build",
+    "build": "yarn workspace @xbundle/frontend build && yarn workspace @cellulite/admin build && yarn workspace @xbundle/backend build",
     "test": "yarn workspaces run test",
-    "lint": "yarn workspaces run lint"
+    "lint": "yarn workspaces run lint",
+    "dev:admin": "yarn workspace @cellulite/admin dev",
+    "build:admin": "yarn workspace @cellulite/admin build"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
