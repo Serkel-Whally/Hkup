@@ -4,6 +4,7 @@ const { initializeTransaction, verifyTransaction } = require('../services/paysta
 const Order = require('../models/Order');
 const WalletTransaction = require('../models/WalletTransaction');
 const { settleWalletFunding } = require('../services/wallet');
+const { submitPaidOrder } = require('../services/fulfillment');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -129,7 +130,14 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
         providerPaymentId: verification.id ? String(verification.id) : reference,
       } }
     );
-    const updatedOrder = await Order.findOne({ _id: order._id, userId: req.user._id }).lean();
+    let updatedOrder = await Order.findOne({ _id: order._id, userId: req.user._id });
+    if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
+      try {
+        updatedOrder = await submitPaidOrder(updatedOrder.orderId);
+      } catch (dispatchError) {
+        console.error('Automatic fulfillment dispatch failed:', dispatchError.message || dispatchError);
+      }
+    }
     return res.json({ ok: true, order: updatedOrder });
   } catch (err) {
     console.error('Paystack verify error:', err.message || err);
@@ -179,6 +187,13 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
           providerPaymentId: data.id ? String(data.id) : reference,
         } }
       );
+      if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
+        try {
+          await submitPaidOrder(reference);
+        } catch (dispatchError) {
+          console.error('Automatic fulfillment dispatch failed:', dispatchError.message || dispatchError);
+        }
+      }
     } else {
       await Order.updateOne(
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
