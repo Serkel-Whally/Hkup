@@ -7,6 +7,8 @@ const userSchema = new Schema({
   phone: { type: String },
   roles: { type: [String], default: ['User'] },
   tokenVersion: { type: Number, default: 0 },
+  passwordResetTokenHash: { type: String, select: false },
+  passwordResetExpiresAt: { type: Date, select: false },
   createdAt: { type: Date, default: Date.now }
 });
 
