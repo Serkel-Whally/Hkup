@@ -32,6 +32,12 @@ test('support ticket requires a subject, owner and initial message', () => {
   assert.ok(error.errors.userId);
 });
 
+test('support ticket limits conversation growth to 500 messages', () => {
+  const senderId = new mongoose.Types.ObjectId();
+  const messages = Array.from({ length: 501 }, () => ({ senderId, senderRole: 'customer', body: 'A valid support message' }));
+  assert.match(validTicket({ messages }).validateSync().message, /500 messages/);
+});
+
 test('support ticket messages enforce sender role and body length', () => {
   assert.match(validTicket({ messages: [{ senderId: new mongoose.Types.ObjectId(), senderRole: 'visitor', body: 'Hello there' }] }).validateSync().message, /senderRole/);
   assert.match(validTicket({ messages: [{ senderId: new mongoose.Types.ObjectId(), senderRole: 'customer', body: 'x'.repeat(5001) }] }).validateSync().message, /body/);
