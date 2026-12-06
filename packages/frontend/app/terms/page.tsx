@@ -7,7 +7,7 @@ export default function TermsPage() {
 
       <section>
         <h2 className="text-xl font-semibold text-slate-900">Using the service</h2>
-        <p>Cellulite Bundle provides a storefront for viewing listed mobile-data bundles and submitting purchase orders. By using the service, you agree to provide accurate information, use the service lawfully, and follow the final terms published by the operator. The operator must add any age or eligibility restrictions that apply.</p>
+        <p>CelluLite Data provides a storefront for viewing listed mobile-data bundles and submitting purchase orders. By using the service, you agree to provide accurate information, use the service lawfully, and follow the final terms published by the operator. The operator must add any age or eligibility restrictions that apply.</p>
       </section>
 
       <section>
