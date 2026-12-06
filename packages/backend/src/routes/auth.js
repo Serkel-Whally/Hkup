@@ -91,10 +91,18 @@ router.post('/forgot-password', async (req, res) => {
 
     const { token, tokenHash } = createPasswordResetToken();
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-    await User.updateOne(
-      { _id: user._id },
-      { $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt } }
+    const cooldownStart = new Date(Date.now() - 60 * 1000);
+    const requestUpdate = await User.updateOne(
+      {
+        _id: user._id,
+        $or: [
+          { passwordResetRequestedAt: { $exists: false } },
+          { passwordResetRequestedAt: { $lt: cooldownStart } },
+        ],
+      },
+      { $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt, passwordResetRequestedAt: new Date() } }
     );
+    if (!requestUpdate.modifiedCount) return res.status(200).json({ message: genericMessage });
 
     const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\\/$/, '');
     const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(token)}`;
@@ -103,7 +111,7 @@ router.post('/forgot-password', async (req, res) => {
     } catch (emailError) {
       await User.updateOne(
         { _id: user._id, passwordResetTokenHash: tokenHash },
-        { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } }
+        { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1, passwordResetRequestedAt: 1 } }
       );
       console.error('Password reset email delivery failed:', emailError.message || emailError);
     }
@@ -140,7 +148,7 @@ router.post('/reset-password', async (req, res) => {
       {
         $set: { passwordHash },
         $inc: { tokenVersion: 1 },
-        $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
+        $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1, passwordResetRequestedAt: 1 },
       },
       { new: true }
     );
