@@ -1,4 +1,4 @@
-# CelluLite Data Admin
+## CelluLite Data Admin
 
 A separately deployable Next.js administration application. It lives beside the customer app and API in the monorepo:
 
