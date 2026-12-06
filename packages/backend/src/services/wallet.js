@@ -1,12 +1,12 @@
 const WalletTransaction = require('../models/WalletTransaction');
 const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
 
-function getWalletSettlement(funding, payment, reference) {
+function getWalletSettlement(funding, payment, reference, event) {
   if (!payment || String(payment.reference || '') !== reference) {
     throw new Error('Paystack payment reference mismatch');
   }
 
-  const succeeded = payment.status === 'success';
+  const succeeded = payment.status === 'success' && (!event || event === 'charge.success');
   const detailsMatch = isPaystackPaymentMatch(payment, {
     reference,
     amount: funding.amount,
@@ -29,13 +29,13 @@ function getWalletSettlement(funding, payment, reference) {
       };
 }
 
-async function settleWalletFunding(reference, payment) {
+async function settleWalletFunding(reference, payment, event) {
   const funding = await WalletTransaction.findOne({ reference });
   if (!funding || funding.status !== 'PENDING') {
     return funding;
   }
 
-  const update = getWalletSettlement(funding, payment, reference);
+  const update = getWalletSettlement(funding, payment, reference, event);
   const settled = await WalletTransaction.findOneAndUpdate(
     { reference, status: 'PENDING' },
     { $set: update },
