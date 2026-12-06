@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const AdminAuditLog = require('../models/AdminAuditLog');
 const SupportTicket = require('../models/SupportTicket');
+const Notification = require('../models/Notification');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
@@ -397,6 +398,18 @@ router.post('/support-tickets/:ticketId/messages', async (req, res) => {
     ticket.updatedAt = new Date();
     await ticket.save();
     await ticket.populate('userId', 'name email phone');
+    try {
+      await Notification.create({
+        userId: ticket.userId._id,
+        dedupeKey: `support:${ticket._id}:${ticket.messages[ticket.messages.length - 1]._id}`,
+        title: 'Support team replied',
+        message: `There is a new reply to your support request “${ticket.subject}”.`,
+        kind: 'account',
+        tone: 'blue',
+      });
+    } catch (notificationError) {
+      console.error('Support reply notification failed:', notificationError.message);
+    }
     await recordAdminAction(req, 'SUPPORT_TICKET_REPLIED', 'support_ticket', ticket.ticketNumber, {});
     return res.json({ ticket: adminPublicTicket(ticket) });
   } catch (err) {
