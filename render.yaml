@@ -2,7 +2,7 @@ services:
   - type: web
     name: cellulite-data-api
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     branch: Hkup
     rootDir: packages/backend
