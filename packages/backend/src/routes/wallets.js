@@ -52,7 +52,8 @@ router.post('/fund/initialize', async (req, res) => {
       email: req.user.email,
       amount,
       reference: funding.reference,
-      callback_url: new URL('/wallet', process.env.FRONTEND_URL || 'http://localhost:3000').toString(),
+      callback_url: new URL('/wallet', (process.env.FRONTEND_URL || 'http://localhost:3000')
+        .split(',').map((origin) => origin.trim()).find(Boolean) || 'http://localhost:3000').toString(),
     });
 
     res.status(201).json({
