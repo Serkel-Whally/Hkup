@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -22,8 +22,6 @@ const NETWORKS = [
 
 const getNetworkMeta = (networkId: string | null) =>
   NETWORKS.find((network) => network.id === networkId) ?? { id: "", name: "N/A", logo: "/mtn.svg" };
-
-const PAYSTACK_PUBLIC_KEY = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
 
 type PaymentModalProps = {
   network: string | null;
@@ -48,55 +46,14 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [paystackLoaded, setPaystackLoaded] = useState(false);
-  const [email, setEmail] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "mobile">("card");
-  const [touched, setTouched] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   const networkMeta = useMemo(() => getNetworkMeta(network), [network]);
 
-  // Extract amount from price string (e.g., "GH₵ 50.00" -> 50)
-  const getAmount = (): number => {
-    if (!price) return 0;
-    const match = price.match(/[\d.]+/);
-    return match ? parseFloat(match[0]) : 0;
-  };
+  const amount = Number.isFinite(Number(price?.replace(/[^0-9.]/g, ''))) ? Number(price?.replace(/[^0-9.]/g, '')) : 0;
 
-  const amount = getAmount();
-
-  // Load Paystack script
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://js.paystack.co/v1/inline.js";
-    script.async = true;
-    script.onload = () => {
-      console.log("Paystack script loaded successfully");
-      setPaystackLoaded(true);
-    };
-    script.onerror = () => {
-      console.error("Failed to load Paystack script");
-      toast.error("Failed to load payment system. Please refresh and try again.");
-    };
-    document.body.appendChild(script);
-
-    return () => {
-      if (document.body.contains(script)) {
-        document.body.removeChild(script);
-      }
-    };
-  }, []);
-
-  const validateEmail = (email: string) => {
-    return String(email)
-      .toLowerCase()
-      .match(
-        /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-      );
-  };
-
-  const emailError = touched && !validateEmail(email) ? "Please enter a valid email address" : "";
-  const canSubmit = validateEmail(email) && amount > 0;
+  const canSubmit = amount > 0;
 
   // Create order in backend when initiating payment
   const createOrder = async () => {
@@ -112,7 +69,6 @@ export function PaymentModal({
         orderStatus: "AWAITING_PAYMENT",
         paymentMethod: paymentMethod === "mobile" ? "Mobile Money" : "Card",
         paymentProvider: "Paystack",
-        email: email,
         promoCode: promoCode || null,
       };
 
@@ -143,116 +99,36 @@ export function PaymentModal({
 
   const handlePayment = async () => {
     try {
-      setTouched(true);
-
-      if (!paystackLoaded) {
-        toast.error("Payment system is still loading. Please try again.");
-        return;
-      }
-
-      if (!validateEmail(email)) {
-        toast.error("Please enter a valid email address");
-        return;
-      }
-
-      if (!PAYSTACK_PUBLIC_KEY) {
-        console.error("Paystack public key not found");
-        toast.error("Payment configuration error. Please contact support.");
+      if (!canSubmit) {
+        toast.error("This bundle price is unavailable. Please choose the bundle again.");
         return;
       }
 
       setLoading(true);
       setSubmitError("");
 
-      // Create order in backend first
       const order = await createOrder();
-
-      console.log("Initiating Paystack payment", {
-        amount,
-        email,
-        paymentMethod,
-      });
-
-      // The server creates the canonical order reference and price. Never charge
-      // a client-parsed display price or generate a reference outside that order.
       if (!order?.orderId || !Number.isFinite(Number(order.amount)) || Number(order.amount) <= 0) {
         throw new Error("The order could not be priced securely. Please try again.");
       }
-      const reference = order.orderId;
-      const amountInPesewas = Math.round(Number(order.amount) * 100);
 
-      // Initialize Paystack payment
-      const handler = (window as any).PaystackPop.setup({
-        key: PAYSTACK_PUBLIC_KEY,
-        email: email,
-        amount: amountInPesewas,
-        currency: "GHS",
-        ref: reference,
-        channels:
-          paymentMethod === "mobile"
-            ? ["mobile_money"]
-            : ["card"],
-        label: "Pay for Data Bundle",
-        metadata: {
-          network: network,
-          bundle_id: bundleId,
-          size: size,
-          recipient: recipient,
-          promo_code: promoCode || null,
-          order_id: order?._id,
-          custom_fields: [
-            {
-              display_name: "Network",
-              variable_name: "network",
-              value: network,
-            },
-            {
-              display_name: "Bundle Size",
-              variable_name: "bundle_size",
-              value: size,
-            },
-            {
-              display_name: "Recipient",
-              variable_name: "recipient",
-              value: recipient,
-            },
-          ],
-        },
-        callback: async function (response: any) {
-          try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-            const verificationResponse = await fetch(`${apiUrl}/api/payments/paystack/verify`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", ...authHeaders() },
-              body: JSON.stringify({ reference: response.reference }),
-            });
-            const verification = await verificationResponse.json();
-            if (!verificationResponse.ok || verification.order?.paymentStatus !== "PAID") {
-              throw new Error(verification.error || "Payment could not be verified yet.");
-            }
-
-            toast.success("Payment verified. Your order is being processed.");
-            setLoading(false);
-            router.push(`/transactions/${encodeURIComponent(order.orderId)}`);
-          } catch (error) {
-            const message = error instanceof Error ? error.message : "Payment could not be verified yet.";
-            setSubmitError(message);
-            toast.error(message);
-            setLoading(false);
-          }
-        },
-        onClose: function () {
-          setLoading(false);
-          toast("Payment window closed. Your order was not completed.");
-        },
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const initializeResponse = await fetch(`${apiUrl}/api/payments/paystack/initialize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ orderId: order.orderId }),
       });
+      const initialized = await initializeResponse.json();
+      const authorizationUrl = initialized.data?.authorization_url;
+      if (!initializeResponse.ok || !authorizationUrl) {
+        throw new Error(initialized.error || "Unable to start secure payment.");
+      }
 
-      handler.openIframe();
+      window.location.assign(authorizationUrl);
     } catch (error) {
-      console.error("Payment error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Payment failed. Please try again.";
-      setSubmitError(errorMessage);
-      toast.error(errorMessage);
+      const message = error instanceof Error ? error.message : "Payment failed. Please try again.";
+      setSubmitError(message);
+      toast.error(message);
       setLoading(false);
     }
   };
@@ -345,39 +221,6 @@ export function PaymentModal({
                     <span className="text-[18px] font-bold text-slate-900">{price}</span>
                   </div>
                 </div>
-              </section>
-
-              {/* Email Input */}
-              <section>
-                <label htmlFor="email" className="mb-2 block text-[15px] font-semibold tracking-[-0.02em] text-slate-900">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onBlur={() => setTouched(true)}
-                  placeholder="you@example.com"
-                  aria-describedby={emailError ? "email-error" : undefined}
-                  className={`w-full rounded-[14px] border px-4 py-3 text-[15px] placeholder-slate-400 outline-none transition-all ${
-                    emailError
-                      ? "border-red-300 bg-red-50 text-red-900 focus:ring-2 focus:ring-red-200"
-                      : "border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-blue-100 focus:border-blue-300"
-                  }`}
-                />
-                {emailError && (
-                  <p
-                    id="email-error"
-                    className="mt-2 text-[13px] text-red-600"
-                    role="alert"
-                  >
-                    {emailError}
-                  </p>
-                )}
-                <p className="mt-2 text-[12px] text-slate-500">
-                  Your receipt and order details will be sent to this email.
-                </p>
               </section>
 
               {/* Payment Method Selection */}
@@ -478,9 +321,9 @@ export function PaymentModal({
             <button
               type="button"
               onClick={handlePayment}
-              disabled={loading || !paystackLoaded || !canSubmit}
+              disabled={loading || !canSubmit}
               className={`w-full rounded-[12px] px-6 py-3 font-semibold text-[15px] transition-all flex items-center justify-center gap-2 ${
-                loading || !paystackLoaded || !canSubmit
+                loading || !canSubmit
                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                   : "bg-blue-600 text-white hover:bg-blue-700 active:scale-95"
               }`}
@@ -490,11 +333,6 @@ export function PaymentModal({
                 <>
                   <Loader size={18} className="animate-spin" />
                   Processing...
-                </>
-              ) : !paystackLoaded ? (
-                <>
-                  <Loader size={18} className="animate-spin" />
-                  Loading...
                 </>
               ) : (
                 <>

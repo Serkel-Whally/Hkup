@@ -8,6 +8,12 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
+function getPaymentCallbackUrl() {
+  const configuredOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  return new URL('/payment/verify', configuredOrigins[0]).toString();
+}
+
 router.post('/paystack/initialize', express.json(), requireAuth, async (req, res) => {
   try {
     const { orderId } = req.body || {};
@@ -17,11 +23,23 @@ router.post('/paystack/initialize', express.json(), requireAuth, async (req, res
     if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
       return res.status(409).json({ error: 'Order is not awaiting payment' });
     }
+
+    const channels = order.paymentMethod === 'Mobile Money' ? ['mobile_money'] : ['card'];
     const data = await initializeTransaction({
-      email: req.user.email, amount: order.amount, reference: order.orderId,
-      callback_url: req.body.callback_url,
+      email: req.user.email,
+      amount: order.amount,
+      reference: order.orderId,
+      channels,
+      callback_url: getPaymentCallbackUrl(),
     });
-    return res.json({ ok: true, data });
+    return res.json({
+      ok: true,
+      data: {
+        authorization_url: data.authorization_url,
+        access_code: data.access_code,
+        reference: data.reference,
+      },
+    });
   } catch (err) {
     console.error('Paystack init error:', err.message || err);
     return res.status(502).json({ error: 'Unable to initialize Paystack payment' });
@@ -63,7 +81,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
     await Order.updateOne(
       { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
       { $set: {
-        paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: new Date(),
+        paymentStatus: 'PAID',
+        orderStatus: 'PAID',
+        paidAt: new Date(),
         providerPaymentId: verification.id ? String(verification.id) : reference,
       } }
     );
@@ -81,6 +101,8 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     const signature = req.headers['x-paystack-signature'];
     const rawBody = req.body;
     if (typeof signature !== 'string' || !secret || !Buffer.isBuffer(rawBody)) return res.status(400).end();
+    if (!/^[a-f0-9]{128}$/i.test(signature)) return res.status(400).end();
+
     const computed = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
     const expected = Buffer.from(computed, 'hex');
     const supplied = Buffer.from(signature, 'hex');
@@ -102,6 +124,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     if (!order || order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
       return res.json({ received: true });
     }
+
     const paymentSucceeded = event === 'charge.success' && data.status === 'success'
       && Number(data.amount) === Math.round(order.amount * 100)
       && String(data.currency || '').toUpperCase() === order.currency;
