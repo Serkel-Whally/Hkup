@@ -4,6 +4,7 @@ const { initializeTransaction, verifyTransaction } = require('../services/paysta
 const Order = require('../models/Order');
 const WalletTransaction = require('../models/WalletTransaction');
 const { settleWalletFunding } = require('../services/wallet');
+const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
 const { submitPaidOrder } = require('../services/fulfillment');
 const { requireAuth } = require('../middleware/auth');
 const { createNotification } = require('../services/notifications');
@@ -168,6 +169,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
 
     const verification = await verifyTransaction(reference);
     if (!verification) return res.status(502).json({ error: 'Paystack verification unavailable' });
+    if (verification.reference !== reference) {
+      return res.status(502).json({ error: 'Paystack returned a mismatched payment reference' });
+    }
     if (verification.status !== 'success') {
       if (['failed', 'abandoned'].includes(verification.status)) {
         await Order.updateOne(
@@ -179,8 +183,11 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
       return res.status(400).json({ error: 'Payment has not been confirmed as successful' });
     }
 
-    if (Number(verification.amount) !== Math.round(order.amount * 100)
-      || String(verification.currency || '').toUpperCase() !== order.currency) {
+    if (!isPaystackPaymentMatch(verification, {
+      reference,
+      amount: order.amount,
+      currency: order.currency,
+    })) {
       await Order.updateOne(
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
         { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment amount or currency mismatch' } }
@@ -248,8 +255,11 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     }
 
     const paymentSucceeded = event === 'charge.success' && data.status === 'success'
-      && Number(data.amount) === Math.round(order.amount * 100)
-      && String(data.currency || '').toUpperCase() === order.currency;
+      && isPaystackPaymentMatch(data, {
+        reference,
+        amount: order.amount,
+        currency: order.currency,
+      });
 
     if (paymentSucceeded) {
       const updateResult = await Order.updateOne(
