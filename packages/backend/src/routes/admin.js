@@ -191,7 +191,7 @@ router.get('/orders', async (req, res) => {
     }
 
     const [orders, total] = await Promise.all([
-      Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).select('-__v').lean(),
+      Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('userId', 'name email').select('-__v').lean(),
       Order.countDocuments(filter),
     ]);
     return res.json({ orders, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
