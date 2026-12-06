@@ -2,6 +2,24 @@ const crypto = require('crypto');
 const Order = require('../models/Order');
 const Bundle = require('../models/Bundle');
 const { dataMines, techlink } = require('./providers');
+const { createNotification } = require('./notifications');
+
+async function notifyFulfillment(order, status) {
+  try {
+    const completed = status === 'COMPLETED';
+    await createNotification({
+      userId: order.userId,
+      dedupeKey: `order:${order.orderId}:fulfillment-${status.toLowerCase()}`,
+      title: completed ? 'Data delivered' : 'Data order needs attention',
+      message: completed
+        ? `Your ${order.network || ''} ${order.bundleSize || ''} data order has been marked as delivered.`.trim()
+        : `Your data order ${order.orderId} could not be completed automatically. Please contact support with this order reference.`,
+      kind: 'order', tone: completed ? 'green' : 'amber',
+    });
+  } catch (error) {
+    console.error('Fulfillment notification error:', error.message || error);
+  }
+}
 
 function mapDataMinesStatus(status) {
   if (['success', 'completed', 'delivered'].includes(status)) return 'COMPLETED';
@@ -94,7 +112,11 @@ async function submitPaidOrder(orderId) {
       } },
       { new: true }
     );
-    return updated || Order.findById(claim._id);
+    const finalOrder = updated || await Order.findById(claim._id);
+    if (finalOrder && ['COMPLETED', 'FAILED'].includes(finalOrder.fulfillmentStatus)) {
+      await notifyFulfillment(finalOrder, finalOrder.fulfillmentStatus);
+    }
+    return finalOrder;
   } catch (error) {
     // An ambiguous network failure must not be retried or sent to the other provider:
     // the upstream service may already have accepted the purchase.
