@@ -76,7 +76,7 @@ async function submitPaidOrder(orderId) {
         network: claim.network === 'AirtelTigo' ? 'AT' : claim.network.toUpperCase(),
         phone: claim.recipientPhone,
         size: String(claim.bundleSize).replace(/\s*GB/i, ''),
-        callbackUrl: new URL(\`/api/payments/techlink/webhook/\${callbackToken}\`, process.env.BACKEND_URL).toString(),
+        callbackUrl: new URL(`/api/payments/techlink/webhook/${callbackToken}`, process.env.BACKEND_URL).toString(),
       });
     } else {
       throw new Error('Unsupported fulfillment provider configured for this bundle');
