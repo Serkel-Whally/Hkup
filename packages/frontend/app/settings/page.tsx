@@ -50,9 +50,9 @@ export default function SettingsPage() {
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
           <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
             <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><UserRound size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Account</h2><p className="mt-1 text-xs text-slate-500">Review your personal information.</p></div>
+            <div><h2 className="font-extrabold text-slate-900">Account</h2><p className="mt-1 text-xs text-slate-500">Update your name and Ghana phone number.</p></div>
           </div>
-          <div className="p-3 sm:p-4"><SettingsLink href="/profile" icon={<UserRound size={18} />} title="Personal information" description="View your name, email address and phone number" /></div>
+          <div className="p-3 sm:p-4"><SettingsLink href="/profile" icon={<UserRound size={18} />} title="Personal information" description="Edit your name and phone number" /></div>
         </section>
 
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
@@ -75,7 +75,7 @@ export default function SettingsPage() {
           <div className="p-3 sm:p-4"><SettingsLink href="/support" icon={<CircleHelp size={18} />} title="Help centre" description="Get help with orders, payments and your account" /></div>
         </section>
 
-        <p className="px-1 text-center text-xs text-slate-400">Some account details can currently be viewed from your profile. Editing and password-management options depend on the account services available.</p>
+        <p className="px-1 text-center text-xs text-slate-400">Your name and Ghana phone number can be edited from your profile. Email address changes and password reset are not yet available.</p>
       </div>
     </DashboardShell>
   );
