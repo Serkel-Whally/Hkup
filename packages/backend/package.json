@@ -1,7 +1,7 @@
 {
   "name": "@xbundle/backend",
   "version": "1.0.2",
-  "description": "xBundle backend (MVP) - MongoDB, Auth, Plans, Orders, Payments",
+  "description": "CelluLite Data API - MongoDB, authentication, bundles, orders, payments and provider fulfilment",
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon src/index.js --watch src",
