@@ -90,6 +90,59 @@ router.post('/orders/:orderId/fulfill', async (req, res) => {
   }
 });
 
+router.get('/bundles', async (_req, res) => {
+  try {
+    const bundles = await Bundle.find({}).sort({ network: 1, price: 1 }).select('-__v').lean();
+    return res.json({ bundles });
+  } catch (err) {
+    console.error('Admin list bundles error:', err);
+    return res.status(500).json({ error: 'Unable to load bundle catalogue' });
+  }
+});
+
+router.patch('/bundles/:bundleId/status', async (req, res) => {
+  try {
+    if (typeof req.body?.active !== 'boolean') {
+      return res.status(400).json({ error: 'Bundle active status must be a boolean' });
+    }
+    const bundle = await Bundle.findOneAndUpdate(
+      { bundleId: req.params.bundleId },
+      { $set: { active: req.body.active } },
+      { new: true, runValidators: true }
+    ).select('-__v').lean();
+    if (!bundle) return res.status(404).json({ error: 'Bundle not found' });
+    return res.json({ bundle });
+  } catch (err) {
+    console.error('Admin bundle status error:', err);
+    return res.status(500).json({ error: 'Unable to update bundle status' });
+  }
+});
+
+router.get('/customers', async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+    const filter = { roles: 'User' };
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const query = escapeRegex(req.query.q.trim().slice(0, 80));
+      filter.$or = [
+        { name: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } },
+        { phone: { $regex: query } },
+      ];
+    }
+    const [customers, total] = await Promise.all([
+      User.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .select('name email phone roles createdAt').lean(),
+      User.countDocuments(filter),
+    ]);
+    return res.json({ customers, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (err) {
+    console.error('Admin list customers error:', err);
+    return res.status(500).json({ error: 'Unable to load customers' });
+  }
+});
+
 router.get('/overview', async (_req, res) => {
   try {
     const [orderStats, customerCount, activeBundleCount] = await Promise.all([
