@@ -50,7 +50,7 @@ The backend CORS allowlist now accepts the customer `FRONTEND_URL` and the separ
 - `/bundles` — Bundle catalogue, activation and provider mapping
 - `/providers` — Data Mines and Techlink wallet/connectivity checks
 
-Each screen has its own Next.js route file under `app/`; the shared authenticated shell and navigation live in `app/components/admin-app.tsx`.
+Each screen has its own Next.js route file under `app/`; the shared authenticated shell and navigation live in `app/components/admin-app.tsx`. Browser back/forward navigation and direct links are supported.
 
 A dedicated GitHub Actions workflow builds this application when files under `packages/admin` change.
 
