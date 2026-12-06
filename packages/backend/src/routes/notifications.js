@@ -8,15 +8,18 @@ router.use(requireAuth);
 
 router.get('/', async (req, res) => {
   try {
-    const notifications = await Notification.find({ userId: req.user._id })
-      .sort({ createdAt: -1 }).limit(100).lean();
+    const [notifications, unreadCount] = await Promise.all([
+      Notification.find({ userId: req.user._id })
+        .sort({ createdAt: -1 }).limit(100).lean(),
+      Notification.countDocuments({ userId: req.user._id, readAt: null }),
+    ]);
     return res.json({
       notifications: notifications.map((item) => ({
         id: String(item._id), title: item.title, message: item.message,
         kind: item.kind, tone: item.tone, createdAt: item.createdAt,
         unread: !item.readAt,
       })),
-      unreadCount: notifications.filter((item) => !item.readAt).length,
+      unreadCount,
     });
   } catch (err) {
     console.error('List notifications error:', err);
