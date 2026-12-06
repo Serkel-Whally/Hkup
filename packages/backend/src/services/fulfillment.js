@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Order = require('../models/Order');
 const Bundle = require('../models/Bundle');
 const { dataMines, techlink } = require('./providers');
@@ -38,14 +39,21 @@ async function submitPaidOrder(orderId) {
     error.statusCode = 409;
     throw error;
   }
+  if (providerName === 'TECHLINK' && !process.env.BACKEND_URL) {
+    const error = new Error('BACKEND_URL must be configured to receive Techlink order callbacks');
+    error.statusCode = 409;
+    throw error;
+  }
   if (providerName === 'TECHLINK' && !(bundle.techlinkProductName || `${order.network} ${order.bundleSize}`).trim()) {
     const error = new Error('This bundle has no Techlink product name mapping');
     error.statusCode = 409;
     throw error;
   }
+  const callbackToken = providerName === 'TECHLINK' ? crypto.randomBytes(32).toString('hex') : null;
+  const callbackTokenHash = callbackToken ? crypto.createHash('sha256').update(callbackToken).digest('hex') : null;
   const claim = await Order.findOneAndUpdate(
     { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null },
-    { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING' } },
+    { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING', providerCallbackTokenHash: callbackTokenHash } },
     { new: true }
   );
   if (!claim) {
