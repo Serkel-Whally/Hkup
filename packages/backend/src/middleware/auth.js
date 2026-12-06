@@ -9,6 +9,10 @@ function getJwtSecret() {
   return secret;
 }
 
+function isTokenVersionCurrent(payload, user) {
+  return Number(payload.ver || 0) === Number(user.tokenVersion || 0);
+}
+
 async function requireAuth(req, res, next) {
   const authorization = req.headers.authorization || '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
@@ -17,7 +21,7 @@ async function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, getJwtSecret());
     const user = await User.findById(payload.sub).select('-passwordHash').lean();
-    if (!user) return res.status(401).json({ error: 'Invalid session' });
+    if (!user || !isTokenVersionCurrent(payload, user)) return res.status(401).json({ error: 'Invalid session' });
     req.user = user;
     return next();
   } catch (err) {
@@ -32,4 +36,4 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-module.exports = { requireAuth, requireAdmin, getJwtSecret };
+module.exports = { requireAuth, requireAdmin, getJwtSecret, isTokenVersionCurrent };
