@@ -18,6 +18,7 @@ type Provider = { provider: string; ok: boolean; balance?: number | null; curren
 type Customer = { _id: string; name?: string; email: string; phone?: string; createdAt: string; roles: string[] };
 type CustomerDetail = { customer: Customer; summary: { totalOrders: number; paidOrders: number; totalPaid: number; totalRefunded: number }; recentOrders: Order[] };
 type AuditLog = { _id: string; actorEmail: string; action: string; entityType: string; entityId: string; details?: Record<string, unknown>; createdAt: string };
+type OrderDetail = { orderId: string; amount: number; paymentStatus: string; orderStatus: string; fulfillmentStatus?: string; network?: string; bundleSize?: string; validity?: string; recipientPhone?: string; createdAt: string; paidAt?: string | null; completedAt?: string | null; refundedAt?: string | null; paymentMethod?: string; paymentProvider?: string; providerReference?: string; providerPaymentId?: string; fulfillmentProvider?: string; failureReason?: string; customer?: { name?: string; email?: string; phone?: string } | null };
 type FinancialReport = { currency: string; totals: { paidCount: number; refundedCount: number; grossCollected: number; refunds: number; netCollected: number }; daily: Array<{ date: string; paidCount: number; refundedCount: number; grossCollected: number; refunds: number; netCollected: number }>; note: string };
 
 const money = (amount: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency: "GHS" }).format(Number(amount || 0));
@@ -35,7 +36,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   useEffect(() => { setSection(initialSection); }, [initialSection]);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [orderDetail, setOrderDetail] = useState<Record<string, any> | null>(null);
+  const [orderDetail, setOrderDetail] = useState<OrderDetail | null>(null);
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
