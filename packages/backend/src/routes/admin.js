@@ -3,7 +3,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const { submitPaidOrder } = require('../services/fulfillment');
+const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
 
 const router = express.Router();
@@ -67,6 +67,16 @@ router.patch('/bundles/:bundleId/provider', async (req, res) => {
   } catch (err) {
     console.error('Admin provider mapping error:', err);
     return res.status(500).json({ error: 'Unable to update bundle provider mapping' });
+  }
+});
+
+router.post('/orders/:orderId/reconcile', async (req, res) => {
+  try {
+    const order = await reconcileDataMinesOrder(req.params.orderId);
+    return res.json({ order });
+  } catch (err) {
+    console.error('Admin provider reconciliation error:', err);
+    return res.status(err.statusCode || 502).json({ error: err.message || 'Unable to reconcile provider order' });
   }
 });
 
