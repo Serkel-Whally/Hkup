@@ -4,7 +4,7 @@ const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { submitPaidOrder } = require('../services/fulfillment');
-const { providerStatus } = require('../services/providers');
+const { providerStatus, dataMines, techlink } = require('../services/providers');
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
@@ -14,6 +14,21 @@ function escapeRegex(value) {
 }
 
 router.get('/providers/status', (_req, res) => res.json(providerStatus()));
+
+router.get('/providers/balances', async (_req, res) => {
+  const results = await Promise.all([
+    dataMines.getBalance()
+      .then((data) => ({ provider: 'DATAMINES', ok: true, balance: data.balance, currency: data.currency || 'GHS' }))
+      .catch((err) => ({ provider: 'DATAMINES', ok: false, error: err.message })),
+    techlink.getBalance()
+      .then((data) => {
+        const wallet = data.wallet || data.data || data;
+        return { provider: 'TECHLINK', ok: true, balance: wallet.balance ?? wallet.availableBalance ?? null, currency: wallet.currency || 'GHS' };
+      })
+      .catch((err) => ({ provider: 'TECHLINK', ok: false, error: err.message })),
+  ]);
+  return res.json({ providers: results });
+});
 
 router.patch('/bundles/:bundleId/provider', async (req, res) => {
   try {
