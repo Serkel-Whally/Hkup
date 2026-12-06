@@ -94,7 +94,7 @@ async function submitPaidOrder(orderId) {
       } },
       { new: true }
     );
-    return updated;
+    return updated || Order.findById(claim._id);
   } catch (error) {
     // An ambiguous network failure must not be retried or sent to the other provider:
     // the upstream service may already have accepted the purchase.
