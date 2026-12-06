@@ -5,6 +5,8 @@ const User = require('../models/User');
 const { requireAuth, getJwtSecret } = require('../middleware/auth');
 const { createNotification } = require('../services/notifications');
 const { normalizeGhanaPhone } = require('../utils/phone');
+const { createPasswordResetToken, hashPasswordResetToken } = require('../utils/passwordReset');
+const { sendPasswordResetEmail } = require('../services/email');
 
 const router = express.Router();
 const JWT_EXPIRES_IN = '7d';
@@ -72,6 +74,83 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ error: 'Unable to sign in' });
+  }
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const genericMessage = 'If an account exists for that email and password recovery is configured, a reset link will be sent shortly.';
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return res.status(200).json({ message: genericMessage });
+    }
+    const user = await User.findOne({ email });
+    if (!user || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+      return res.status(200).json({ message: genericMessage });
+    }
+
+    const { token, tokenHash } = createPasswordResetToken();
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt } }
+    );
+
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\\/$/, '');
+    const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await sendPasswordResetEmail({ to: user.email, resetUrl });
+    } catch (emailError) {
+      await User.updateOne(
+        { _id: user._id, passwordResetTokenHash: tokenHash },
+        { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } }
+      );
+      console.error('Password reset email delivery failed:', emailError.message || emailError);
+    }
+    return res.status(200).json({ message: genericMessage });
+  } catch (err) {
+    console.error('Password reset request error:', err.message || err);
+    return res.status(200).json({ message: genericMessage });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    const tokenHash = hashPasswordResetToken(token);
+    if (!tokenHash || typeof password !== 'string' || password.length < 10 || password.length > 128) {
+      return res.status(400).json({ error: 'This reset link is invalid or expired. Request a new link and use a password of 10 to 128 characters.' });
+    }
+
+    const user = await User.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpiresAt: { $gt: new Date() },
+    }).select('+passwordResetTokenHash +passwordResetExpiresAt');
+    if (!user) {
+      return res.status(400).json({ error: 'This reset link is invalid or expired. Request a new link.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const updated = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpiresAt: { $gt: new Date() },
+      },
+      {
+        $set: { passwordHash },
+        $inc: { tokenVersion: 1 },
+        $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
+      },
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(400).json({ error: 'This reset link has already been used or expired. Request a new link.' });
+    }
+    return res.json({ message: 'Your password has been reset. Please log in with your new password.' });
+  } catch (err) {
+    console.error('Password reset completion error:', err.message || err);
+    return res.status(500).json({ error: 'Unable to reset your password. Please try again.' });
   }
 });
 
