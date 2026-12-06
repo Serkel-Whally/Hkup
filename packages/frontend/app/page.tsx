@@ -22,8 +22,8 @@ export default function LandingPage() {
       <header className="relative z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#0879c9] text-lg font-black text-white shadow-lg shadow-sky-900/15">H</span>
-            <span className="text-lg font-extrabold tracking-tight text-[#142238]">Cellulite <span className="text-[#0879c9]">Bundle</span></span>
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#0879c9] text-lg font-black text-white shadow-lg shadow-sky-900/15">C</span>
+            <span className="text-lg font-extrabold tracking-tight text-[#142238]">CelluLite <span className="text-[#0879c9]"Data</span></span>
           </Link>
           <nav className="flex items-center gap-2 sm:gap-4" aria-label="Account navigation">
             <ThemeToggle />
@@ -94,10 +94,10 @@ export default function LandingPage() {
       <footer className="bg-[#102139] text-white">
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
           <div className="grid gap-10 md:grid-cols-[1.3fr_.7fr]">
-            <div className="max-w-md"><Link href="/" className="inline-flex items-center gap-2.5"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#0879c9] text-lg font-black">H</span><span className="text-lg font-extrabold">Cellulite Bundle</span></Link><p className="mt-4 text-sm leading-7 text-slate-300">A straightforward way to explore mobile data bundles and manage your orders in Ghana.</p><Link href="/buy-data" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 hover:text-white">Start browsing <ArrowRight size={16} /></Link></div>
+            <div className="max-w-md"><Link href="/" className="inline-flex items-center gap-2.5"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#0879c9] text-lg font-black" >C</span><span className="text-lg font-extrabold">CelluLite Data</span></Link><p className="mt-4 text-sm leading-7 text-slate-300">A straightforward way to explore mobile data bundles and manage your orders in Ghana.</p><Link href="/buy-data" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 hover:text-white">Start browsing <ArrowRight size={16} /></Link></div>
             <div><p className="mb-4 text-xs font-extrabold uppercase tracking-[.16em] text-slate-400">Explore</p><FooterLinks /></div>
           </div>
-          <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} Cellulite Bundle. All rights reserved.</p><p className="inline-flex items-center gap-2"><CircleHelp size={14} /> Need help? Visit Support</p></div>
+          <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} CelluLite Data. All rights reserved.</p><p className="inline-flex items-center gap-2"><CircleHelp size={14} /> Need help? Visit Support</p></div>
         </div>
       </footer>
     </main>
