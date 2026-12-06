@@ -288,9 +288,12 @@ router.get('/orders', async (req, res) => {
 
 router.get('/orders/:orderId', async (req, res) => {
   try {
-    const order = await Order.findOne({ orderId: req.params.orderId }).select('-__v').lean();
+    const order = await Order.findOne({ orderId: req.params.orderId })
+      .select('orderId network bundleSize validity recipientPhone amount currency paymentStatus orderStatus fulfillmentStatus fulfillmentProvider paymentMethod paymentProvider providerPaymentId providerReference failureReason createdAt paidAt completedAt refundedAt userId')
+      .populate('userId', 'name email phone').lean();
     if (!order) return res.status(404).json({ error: 'Order not found' });
-    return res.json({ order });
+    const { userId, ...safeOrder } = order;
+    return res.json({ order: { ...safeOrder, customer: userId ? { name: userId.name, email: userId.email, phone: userId.phone } : null } });
   } catch (err) {
     console.error('Admin get order error:', err);
     return res.status(500).json({ error: 'Unable to load order' });
