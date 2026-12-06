@@ -11,7 +11,6 @@ Set these in the backend deployment environment:
 - `DATAMINES_BASE_URL` — optional; defaults to `https://www.dataminesgh.com/api/reseller/v1`.
 - `TECHLINK_API_KEY` — Techlink API key. Use a `tlg_test_` key while testing.
 - `TECHLINK_BASE_URL` — optional; defaults to `https://api.techlinkgh.com/api/v1`.
-- `DATA_PROVIDER_DEFAULT` — optional fallback for bundles without a saved provider; defaults to `DATAMINES`.
 - `AUTO_FULFILL_PAID_ORDERS` — set to `true` only after both provider credentials and bundle mappings have been tested; verified Paystack payments will then trigger server-side fulfillment automatically. It is disabled by default.
 
 ## Bundle mapping
