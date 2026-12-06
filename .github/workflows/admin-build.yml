@@ -1,0 +1,34 @@
+name: Admin application build
+
+on:
+  push:
+    branches: [Hkup]
+    paths:
+      - "packages/admin/**"
+      - ".github/workflows/admin-build.yml"
+  pull_request:
+    branches: [Hkup]
+    paths:
+      - "packages/admin/**"
+      - ".github/workflows/admin-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/admin
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install admin dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build admin application
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.invalid
