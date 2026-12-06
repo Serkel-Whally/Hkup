@@ -1,0 +1,94 @@
+const Order = require('../models/Order');
+const Bundle = require('../models/Bundle');
+const { dataMines, techlink } = require('./providers');
+
+function mapDataMinesStatus(status) {
+  if (status === 'success' || status === 'delivered') return 'COMPLETED';
+  if (status === 'failed' || status === 'refunded') return 'FAILED';
+  return 'PROCESSING';
+}
+
+async function submitPaidOrder(orderId) {
+  const order = await Order.findOne({ orderId });
+  if (!order) {
+    const error = new Error('Order not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  if (order.paymentStatus !== 'PAID') {
+    const error = new Error('Only paid orders can be sent for fulfillment');
+    error.statusCode = 409;
+    throw error;
+  }
+  if (['COMPLETED', 'PROCESSING'].includes(order.orderStatus) && order.providerReference) {
+    return order;
+  }
+
+  const bundle = await Bundle.findOne({ bundleId: order.bundleId }).lean();
+  if (!bundle) throw new Error('The purchased bundle no longer exists');
+
+  const providerName = String(bundle.provider || process.env.DATA_PROVIDER_DEFAULT || 'DATAMINES').toUpperCase();
+  const claim = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED'] }, providerReference: null },
+    { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING' } },
+    { new: true }
+  );
+  if (!claim) {
+    const latest = await Order.findById(order._id);
+    if (latest) return latest;
+    throw new Error('Unable to claim order for fulfillment');
+  }
+
+  try {
+    let submitted;
+    if (providerName === 'DATAMINES') {
+      submitted = await dataMines.createOrder({
+        productId: bundle.dataMinesProductId,
+        phone: claim.recipientPhone,
+        clientRef: claim.orderId,
+      });
+    } else if (providerName === 'TECHLINK') {
+      submitted = await techlink.createOrder({
+        name: bundle.techlinkProductName || `${claim.network} ${claim.bundleSize}`,
+        network: claim.network === 'AirtelTigo' ? 'AT' : claim.network.toUpperCase(),
+        phone: claim.recipientPhone,
+        size: String(claim.bundleSize).replace(/\s*GB/i, ''),
+      });
+    } else {
+      throw new Error('Unsupported fulfillment provider configured for this bundle');
+    }
+
+    const orderStatus = providerName === 'DATAMINES'
+      ? mapDataMinesStatus(submitted.status)
+      : 'PROCESSING';
+    const updated = await Order.findOneAndUpdate(
+      { _id: claim._id, fulfillmentStatus: 'SUBMITTING' },
+      { $set: {
+        providerReference: submitted.reference,
+        fulfillmentStatus: orderStatus === 'COMPLETED' ? 'COMPLETED' : orderStatus === 'FAILED' ? 'FAILED' : 'SUBMITTED',
+        orderStatus,
+        ...(orderStatus === 'COMPLETED' ? { completedAt: new Date() } : {}),
+        ...(orderStatus === 'FAILED' ? { failureReason: 'Provider reported a failed fulfillment' } : {}),
+      } },
+      { new: true }
+    );
+    return updated;
+  } catch (error) {
+    // An ambiguous network failure must not be retried or sent to the other provider:
+    // the upstream service may already have accepted the purchase.
+    const ambiguous = Boolean(error.ambiguous) || !error.definitive;
+    const updated = await Order.findOneAndUpdate(
+      { _id: claim._id, fulfillmentStatus: 'SUBMITTING' },
+      { $set: {
+        fulfillmentStatus: ambiguous ? 'UNKNOWN' : 'REJECTED',
+        orderStatus: 'PROCESSING',
+        failureReason: ambiguous ? 'Provider response is uncertain; manual reconciliation required' : error.message,
+      } },
+      { new: true }
+    );
+    if (updated) return updated;
+    throw error;
+  }
+}
+
+module.exports = { submitPaidOrder };
