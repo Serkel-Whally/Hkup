@@ -16,7 +16,11 @@ const supportTicketSchema = new Schema({
   priority: { type: String, enum: ['low', 'normal', 'high'], default: 'normal' },
   status: { type: String, enum: ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'], default: 'open', index: true },
   orderId: { type: String, trim: true, maxlength: 80, default: '' },
-  messages: { type: [messageSchema], default: [] },
+  messages: {
+    type: [messageSchema],
+    default: [],
+    validate: { validator: (messages) => messages.length <= 500, message: 'A support request cannot contain more than 500 messages' },
+  },
   lastMessageAt: { type: Date, default: Date.now, index: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
