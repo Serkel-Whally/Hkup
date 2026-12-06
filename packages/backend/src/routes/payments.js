@@ -15,6 +15,42 @@ function getPaymentCallbackUrl() {
   return new URL('/payment/verify', configuredOrigins[0]).toString();
 }
 
+router.post('/techlink/webhook/:token', express.json({ limit: '32kb' }), async (req, res) => {
+  try {
+    const token = String(req.params.token || '');
+    if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(401).end();
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const order = await Order.findOne({
+      providerCallbackTokenHash: tokenHash,
+      fulfillmentProvider: 'TECHLINK',
+    });
+    if (!order) return res.status(404).end();
+
+    const payload = req.body || {};
+    const providerOrder = payload.order || payload.data || payload;
+    const status = String(providerOrder.status || payload.status || '').toLowerCase();
+    if (!status) return res.status(400).json({ error: 'Provider status is required' });
+
+    const completed = ['success', 'completed', 'delivered'].includes(status);
+    const failed = ['failed', 'rejected', 'cancelled'].includes(status);
+    const update = completed
+      ? { orderStatus: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: new Date(), failureReason: null }
+      : failed
+        ? { orderStatus: 'FAILED', fulfillmentStatus: 'FAILED', failureReason: `Techlink reported ${status}` }
+        : { orderStatus: 'PROCESSING', fulfillmentStatus: 'PROCESSING' };
+
+    await Order.updateOne(
+      { _id: order._id, orderStatus: { $nin: ['COMPLETED', 'FAILED', 'REFUNDED'] } },
+      { $set: { ...update, ...(providerOrder.id || providerOrder.orderId || providerOrder.reference
+        ? { providerReference: String(providerOrder.id || providerOrder.orderId || providerOrder.reference) } : {}) } }
+    );
+    return res.json({ received: true });
+  } catch (err) {
+    console.error('Techlink callback error:', err.message || err);
+    return res.status(400).end();
+  }
+});
+
 router.post('/datamines/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
     const secret = process.env.DATAMINES_WEBHOOK_SECRET || '';
