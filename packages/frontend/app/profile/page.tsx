@@ -36,7 +36,7 @@ export default function ProfilePage() {
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[25px] border border-white/15 bg-gradient-to-br from-sky-400 to-cyan-600 text-2xl font-black shadow-lg">{initials}</div>
-              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-2xl font-black">{user.name}</h2><span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200"><CheckCircle2 size={12} /> Active</span></div><p className="mt-1 text-sm text-slate-300">Cellulite Bundle account</p><p className="mt-2 truncate text-sm text-sky-200">{user.email || "Add an email to your account"}</p></div>
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-2xl font-black">{user.name}</h2><span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200"><CheckCircle2 size={12} /> Active</span></div><p className="mt-1 text-sm text-slate-300">CelluLite Data account</p><p className="mt-2 truncate text-sm text-sky-200">{user.email || "Add an email to your account"}</p></div>
             </div>
             <Link href="/settings" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-[#102b49] transition hover:bg-sky-50">Account settings <ArrowUpRight size={16} /></Link>
           </div>
