@@ -6,6 +6,18 @@ const WalletTransaction = require('../models/WalletTransaction');
 const { settleWalletFunding } = require('../services/wallet');
 const { submitPaidOrder } = require('../services/fulfillment');
 const { requireAuth } = require('../middleware/auth');
+const { createNotification } = require('../services/notifications');
+
+async function notifyOrder(userId, orderId, event, title, message, tone) {
+  try {
+    await createNotification({
+      userId, dedupeKey: `order:${orderId}:${event}`, title, message,
+      kind: 'order', tone,
+    });
+  } catch (error) {
+    console.error('Order notification error:', error.message || error);
+  }
+}
 
 const router = express.Router();
 
@@ -167,6 +179,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
       } }
     );
     let updatedOrder = await Order.findOne({ _id: order._id, userId: req.user._id });
+    await notifyOrder(req.user._id, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
     if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
       try {
         updatedOrder = await submitPaidOrder(updatedOrder.orderId);
@@ -223,6 +236,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
           providerPaymentId: data.id ? String(data.id) : reference,
         } }
       );
+      await notifyOrder(order.userId, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
       if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
         try {
           await submitPaidOrder(reference);
