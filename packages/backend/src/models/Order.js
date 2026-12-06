@@ -32,6 +32,7 @@ const orderSchema = new Schema({
   paymentProvider: { type: String, default: null },
   providerPaymentId: { type: String, default: null },
   providerReference: { type: String, default: null },
+  providerCallbackTokenHash: { type: String, default: null, select: false },
   failureReason: { type: String, default: null },
   createdAt: { type: Date, default: Date.now },
   paidAt: { type: Date, default: null },
