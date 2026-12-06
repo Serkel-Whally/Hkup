@@ -1,11 +1,12 @@
 const WalletTransaction = require('../models/WalletTransaction');
 
-function getWalletSettlement(funding, payment, reference) {
+function getWalletSettlement(funding, payment, reference, event) {
   if (!payment || String(payment.reference || '') !== reference) {
     throw new Error('Paystack payment reference mismatch');
   }
 
-  const succeeded = payment.status === 'success';
+  const eventAllowsSuccess = !event || event === 'charge.success';
+  const succeeded = eventAllowsSuccess && payment.status === 'success';
   const amountMatches = Number.isSafeInteger(Number(payment.amount))
     && Number(payment.amount) === Math.round(funding.amount * 100);
   const currencyMatches = String(payment.currency || '').toUpperCase() === funding.currency;
@@ -26,13 +27,13 @@ function getWalletSettlement(funding, payment, reference) {
       };
 }
 
-async function settleWalletFunding(reference, payment) {
+async function settleWalletFunding(reference, payment, event) {
   const funding = await WalletTransaction.findOne({ reference });
   if (!funding || funding.status !== 'PENDING') {
     return funding;
   }
 
-  const update = getWalletSettlement(funding, payment, reference);
+  const update = getWalletSettlement(funding, payment, reference, event);
   const settled = await WalletTransaction.findOneAndUpdate(
     { reference, status: 'PENDING' },
     { $set: update },
