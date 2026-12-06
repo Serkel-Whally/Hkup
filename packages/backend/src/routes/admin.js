@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const AdminAuditLog = require('../models/AdminAuditLog');
+const SupportTicket = require('../models/SupportTicket');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
@@ -327,6 +328,77 @@ router.get('/orders/:orderId', async (req, res) => {
   } catch (err) {
     console.error('Admin get order error:', err);
     return res.status(500).json({ error: 'Unable to load order' });
+  }
+});
+
+
+router.get('/support-tickets', async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+    const filter = {};
+    if (typeof req.query.status === 'string' && req.query.status) filter.status = req.query.status;
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const query = escapeRegex(req.query.q.trim().slice(0, 80));
+      filter.$or = [{ ticketNumber: { $regex: query, $options: 'i' } }, { subject: { $regex: query, $options: 'i' } }];
+    }
+    const [tickets, total] = await Promise.all([
+      SupportTicket.find(filter).sort({ lastMessageAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .populate('userId', 'name email phone').lean(),
+      SupportTicket.countDocuments(filter),
+    ]);
+    return res.json({ tickets: tickets.map(({ userId, ...ticket }) => ({
+      ...ticket, customer: userId ? { name: userId.name, email: userId.email, phone: userId.phone } : null,
+    })), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (err) {
+    console.error('Admin support ticket list error:', err);
+    return res.status(500).json({ error: 'Unable to load support requests' });
+  }
+});
+
+router.get('/support-tickets/:ticketId', async (req, res) => {
+  try {
+    const ticket = await SupportTicket.findById(req.params.ticketId)
+      .populate('userId', 'name email phone').lean();
+    if (!ticket) return res.status(404).json({ error: 'Support request not found' });
+    const { userId, ...safeTicket } = ticket;
+    return res.json({ ticket: { ...safeTicket, customer: userId ? { name: userId.name, email: userId.email, phone: userId.phone } : null } });
+  } catch (err) {
+    return res.status(400).json({ error: 'Invalid support request ID' });
+  }
+});
+
+router.post('/support-tickets/:ticketId/messages', async (req, res) => {
+  const body = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (body.length < 2 || body.length > 5000) return res.status(400).json({ error: 'Reply must be between 2 and 5,000 characters' });
+  try {
+    const ticket = await SupportTicket.findById(req.params.ticketId);
+    if (!ticket) return res.status(404).json({ error: 'Support request not found' });
+    if (ticket.status === 'closed') return res.status(409).json({ error: 'Closed requests cannot receive replies' });
+    ticket.messages.push({ senderId: req.user._id, senderRole: 'admin', senderName: req.user.name || req.user.email, body });
+    ticket.status = 'waiting_customer';
+    ticket.lastMessageAt = new Date();
+    ticket.updatedAt = new Date();
+    await ticket.save();
+    await recordAdminAction(req, 'SUPPORT_TICKET_REPLIED', 'support_ticket', ticket.ticketNumber, {});
+    return res.json({ ticket });
+  } catch (err) {
+    console.error('Admin support reply error:', err);
+    return res.status(500).json({ error: 'Unable to send support reply' });
+  }
+});
+
+router.patch('/support-tickets/:ticketId/status', async (req, res) => {
+  const allowed = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
+  if (!allowed.includes(req.body?.status)) return res.status(400).json({ error: 'Choose a valid support status' });
+  try {
+    const ticket = await SupportTicket.findByIdAndUpdate(req.params.ticketId,
+      { $set: { status: req.body.status, updatedAt: new Date() } }, { new: true, runValidators: true }).lean();
+    if (!ticket) return res.status(404).json({ error: 'Support request not found' });
+    await recordAdminAction(req, 'SUPPORT_TICKET_STATUS_UPDATED', 'support_ticket', ticket.ticketNumber, { status: ticket.status });
+    return res.json({ ticket });
+  } catch (err) {
+    return res.status(400).json({ error: 'Unable to update support status' });
   }
 });
 
