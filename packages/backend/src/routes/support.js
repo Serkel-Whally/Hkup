@@ -73,6 +73,7 @@ router.post('/:ticketId/messages', async (req, res) => {
     const ticket = await SupportTicket.findOne({ _id: req.params.ticketId, userId: req.user._id });
     if (!ticket) return res.status(404).json({ error: 'Support request not found' });
     if (['resolved', 'closed'].includes(ticket.status)) return res.status(409).json({ error: 'This request is closed. Open a new request if you still need help.' });
+    if (ticket.messages.length >= 500) return res.status(409).json({ error: 'This conversation has reached its message limit. Please create a new support request.' });
     ticket.messages.push({ senderId: req.user._id, senderRole: 'customer', senderName: req.user.name || '', body });
     ticket.status = 'open';
     ticket.lastMessageAt = new Date();
