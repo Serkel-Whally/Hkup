@@ -1,9 +1,13 @@
 const express = require('express');
 const SupportTicket = require('../models/SupportTicket');
+const Order = require('../models/Order');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, (req, res, next) => {
+  if (!Array.isArray(req.user.roles) || !req.user.roles.includes('User')) return res.status(403).json({ error: 'Customer access required' });
+  return next();
+});
 
 function publicTicket(ticket) {
   return {
@@ -34,6 +38,10 @@ router.post('/', async (req, res) => {
   if (body.length < 10 || body.length > 5000) return res.status(400).json({ error: 'Message must be between 10 and 5,000 characters' });
   if (!['order', 'payment', 'delivery', 'account', 'other'].includes(category)) return res.status(400).json({ error: 'Choose a valid support category' });
   try {
+    if (orderId) {
+      const matchingOrder = await Order.exists({ orderId, userId: req.user._id });
+      if (!matchingOrder) return res.status(400).json({ error: 'That order reference was not found on your account' });
+    }
     const count = await SupportTicket.countDocuments({ userId: req.user._id, createdAt: { $gte: new Date(Date.now() - 86400000) } });
     if (count >= 10) return res.status(429).json({ error: 'You have reached the daily support request limit. Please try again later.' });
     const ticket = await SupportTicket.create({
