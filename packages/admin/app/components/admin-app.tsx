@@ -43,7 +43,10 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerDetail, setCustomerDetail] = useState<CustomerDetail | null>(null);
   const [report, setReport] = useState<FinancialReport | null>(null);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);\n  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);\n  const [supportTicket, setSupportTicket] = useState<SupportTicket | null>(null);\n  const [supportReply, setSupportReply] = useState("");\n  const [supportStatus, setSupportStatus] = useState("");
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [supportTicket, setSupportTicket] = useState<SupportTicket | null>(null);
+  const [supportReply, setSupportReply] = useState("");
   const [auditPage, setAuditPage] = useState(1);
   const [auditPages, setAuditPages] = useState(1);
   const [reportFrom, setReportFrom] = useState(() => new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10));
@@ -120,7 +123,13 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
         } else if (section === "audit") {
           const data = await api(`/api/admin/audit-logs?page=${auditPage}&limit=25`);
           if (!cancelled) { setAuditLogs(data.logs || []); setAuditPages(Math.max(1, data.pagination?.pages || 1)); }
-        } else if (section === "support") {\n          const params = new URLSearchParams({ page: "1", limit: "50" });\n          if (status) params.set("status", status);\n          if (query.trim()) params.set("q", query.trim());\n          const data = await api(`/api/admin/support-tickets?${params.toString()}`);\n          if (!cancelled) setSupportTickets(data.tickets || []);\n        } else if (section === "providers") {
+        } else if (section === "support") {
+          const params = new URLSearchParams({ page: "1", limit: "50" });
+          if (status) params.set("status", status);
+          if (query.trim()) params.set("q", query.trim());
+          const data = await api(`/api/admin/support-tickets?${params.toString()}`);
+          if (!cancelled) setSupportTickets(data.tickets || []);
+        } else if (section === "providers") {
           const data = await api("/api/admin/providers/balances");
           if (!cancelled) setProviders(data.providers || []);
         }
@@ -208,7 +217,8 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   function exportFinancialReport() {
     if (!report) return;
     const rows = [["Date","Paid orders","Refunded orders","Gross collected (GHS)","Refunds (GHS)","Net collected (GHS)"], ...report.daily.map(row => [row.date,row.paidCount,row.refundedCount,row.grossCollected.toFixed(2),row.refunds.toFixed(2),row.netCollected.toFixed(2)])];
-    const csv = "\uFEFF" + rows.map(row => row.map(value => JSON.stringify(String(value))).join(",")).join("\r\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(value => JSON.stringify(String(value))).join(",")).join("\r
+");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = "cellulite-financial-report-" + reportFrom + "-to-" + reportTo + ".csv"; link.click(); URL.revokeObjectURL(url);
   }
@@ -250,7 +260,8 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   const nav = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "orders", label: "Orders", icon: ArrowLeftRight },
-    { id: "customers", label: "Customers", icon: Users },\n    { id: "support", label: "Support inbox", icon: MessageCircle },
+    { id: "customers", label: "Customers", icon: Users },
+    { id: "support", label: "Support inbox", icon: MessageCircle },
     { id: "finance", label: "Financial reports", icon: CircleDollarSign },
     { id: "bundles", label: "Bundles", icon: Boxes },
     { id: "providers", label: "Providers", icon: Signal },
