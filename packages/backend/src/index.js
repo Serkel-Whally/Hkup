@@ -44,7 +44,7 @@ async function start() {
   app.use('/api', miscRoutes);
   app.use('/api/wallets', walletsRoutes);
 
-  app.listen(PORT, () => console.log(`Hkup backend listening on port ${PORT}`));
+  app.listen(PORT, () => console.log(`CelluLite Data backend listening on port ${PORT}`));
 }
 
 start().catch((err) => {
