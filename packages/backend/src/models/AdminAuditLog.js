@@ -4,7 +4,7 @@ const adminAuditLogSchema = new mongoose.Schema({
   actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   actorEmail: { type: String, required: true, maxlength: 254 },
   action: { type: String, required: true, maxlength: 80, index: true },
-  entityType: { type: String, required: true, enum: ['order', 'bundle'] },
+  entityType: { type: String, required: true, enum: ['order', 'bundle', 'support_ticket'] },
   entityId: { type: String, required: true, maxlength: 120, index: true },
   details: { type: mongoose.Schema.Types.Mixed, default: {} },
   createdAt: { type: Date, default: Date.now, index: true },
