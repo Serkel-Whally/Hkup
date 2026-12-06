@@ -27,7 +27,7 @@ async function submitPaidOrder(orderId) {
   const bundle = await Bundle.findOne({ bundleId: order.bundleId }).lean();
   if (!bundle) throw new Error('The purchased bundle no longer exists');
 
-  const providerName = String(bundle.provider || process.env.DATA_PROVIDER_DEFAULT || 'DATAMINES').toUpperCase();
+  const providerName = String(bundle.provider || 'DATAMINES').toUpperCase();
   if (!['DATAMINES', 'TECHLINK'].includes(providerName)) {
     const error = new Error('Unsupported fulfillment provider configured for this bundle');
     error.statusCode = 409;
