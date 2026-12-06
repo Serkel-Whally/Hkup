@@ -3,6 +3,8 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { submitPaidOrder } = require('../services/fulfillment');
+const { providerStatus } = require('../services/providers');
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
@@ -10,6 +12,49 @@ router.use(requireAuth, requireAdmin);
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+router.get('/providers/status', (_req, res) => res.json(providerStatus()));
+
+router.patch('/bundles/:bundleId/provider', async (req, res) => {
+  try {
+    const { provider, dataMinesProductId, techlinkProductName } = req.body || {};
+    const selected = String(provider || '').toUpperCase();
+    if (!['DATAMINES', 'TECHLINK'].includes(selected)) {
+      return res.status(400).json({ error: 'Provider must be DATAMINES or TECHLINK' });
+    }
+    if (selected === 'DATAMINES' && (!Number.isInteger(Number(dataMinesProductId)) || Number(dataMinesProductId) <= 0)) {
+      return res.status(400).json({ error: 'A valid Data Mines product ID is required' });
+    }
+    if (selected === 'TECHLINK' && (typeof techlinkProductName !== 'string' || !techlinkProductName.trim())) {
+      return res.status(400).json({ error: 'A Techlink product name is required' });
+    }
+    const update = {
+      provider: selected,
+      dataMinesProductId: selected === 'DATAMINES' ? Number(dataMinesProductId) : null,
+      techlinkProductName: selected === 'TECHLINK' ? techlinkProductName.trim() : null,
+    };
+    const bundle = await Bundle.findOneAndUpdate(
+      { bundleId: req.params.bundleId },
+      { $set: update },
+      { new: true, runValidators: true }
+    ).lean();
+    if (!bundle) return res.status(404).json({ error: 'Bundle not found' });
+    return res.json({ bundle });
+  } catch (err) {
+    console.error('Admin provider mapping error:', err);
+    return res.status(500).json({ error: 'Unable to update bundle provider mapping' });
+  }
+});
+
+router.post('/orders/:orderId/fulfill', async (req, res) => {
+  try {
+    const order = await submitPaidOrder(req.params.orderId);
+    return res.json({ order });
+  } catch (err) {
+    console.error('Admin fulfillment dispatch error:', err);
+    return res.status(err.statusCode || 500).json({ error: err.message || 'Unable to submit fulfillment' });
+  }
+});
 
 router.get('/overview', async (_req, res) => {
   try {
@@ -23,9 +68,7 @@ router.get('/overview', async (_req, res) => {
             processingOrders: { $sum: { $cond: [{ $eq: ['$orderStatus', 'PROCESSING'] }, 1, 0] } },
             completedOrders: { $sum: { $cond: [{ $eq: ['$orderStatus', 'COMPLETED'] }, 1, 0] } },
             failedOrders: { $sum: { $cond: [{ $eq: ['$orderStatus', 'FAILED'] }, 1, 0] } },
-            paidVolume: {
-              $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] },
-            },
+            paidVolume: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] } },
           },
         },
       ]),
@@ -54,24 +97,16 @@ router.get('/orders', async (req, res) => {
     const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
     const filter = {};
     if (typeof req.query.status === 'string' && req.query.status) filter.orderStatus = req.query.status.toUpperCase();
-    if (typeof req.query.paymentStatus === 'string' && req.query.paymentStatus) {
-      filter.paymentStatus = req.query.paymentStatus.toUpperCase();
-    }
+    if (typeof req.query.paymentStatus === 'string' && req.query.paymentStatus) filter.paymentStatus = req.query.paymentStatus.toUpperCase();
     if (typeof req.query.q === 'string' && req.query.q.trim()) {
       const query = escapeRegex(req.query.q.trim().slice(0, 80));
       filter.$or = [{ orderId: { $regex: query, $options: 'i' } }, { recipientPhone: { $regex: query } }];
     }
 
     const [orders, total] = await Promise.all([
-      Order.find(filter)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .select('-__v')
-        .lean(),
+      Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).select('-__v').lean(),
       Order.countDocuments(filter),
     ]);
-
     return res.json({ orders, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (err) {
     console.error('Admin list orders error:', err);
