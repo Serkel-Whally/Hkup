@@ -24,6 +24,9 @@ async function start() {
   console.log('Connected to MongoDB');
 
   const app = express();
+  // Render health checks use this endpoint; MongoDB is already connected before the server starts.
+  app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+
   const allowedOrigins = [process.env.FRONTEND_URL || 'http://localhost:3000', process.env.ADMIN_URL || '']
     .flatMap((value) => value.split(','))
     .map((origin) => origin.trim()).filter(Boolean);
