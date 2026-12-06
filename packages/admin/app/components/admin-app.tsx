@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, ChevronLeft,
   ChevronRight, CircleAlert, CircleDollarSign, Clock3, LayoutDashboard, LogOut,
-  Menu, PackageCheck, RefreshCw, Search, ShieldCheck, Signal, Users, Wallet,
+  Menu, RefreshCw, Search, ShieldCheck, Signal, Users,
   X
 } from "lucide-react";
 
