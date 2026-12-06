@@ -8,7 +8,7 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/paystack/initialize', requireAuth, async (req, res) => {
+router.post('/paystack/initialize', express.json(), requireAuth, async (req, res) => {
   try {
     const { orderId } = req.body || {};
     if (!orderId) return res.status(400).json({ error: 'orderId required' });
@@ -28,7 +28,7 @@ router.post('/paystack/initialize', requireAuth, async (req, res) => {
   }
 });
 
-router.post('/paystack/verify', requireAuth, async (req, res) => {
+router.post('/paystack/verify', express.json(), requireAuth, async (req, res) => {
   try {
     const { reference } = req.body || {};
     if (!reference) return res.status(400).json({ error: 'reference required' });
