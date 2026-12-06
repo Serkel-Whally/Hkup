@@ -2,6 +2,7 @@ const express = require('express');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
+const AdminAuditLog = require('../models/AdminAuditLog');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
@@ -9,9 +10,34 @@ const { providerStatus, dataMines, techlink } = require('../services/providers')
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
+async function recordAdminAction(req, action, entityType, entityId, details = {}) {
+  try {
+    await AdminAuditLog.create({ actorId: req.user._id, actorEmail: req.user.email, action, entityType, entityId: String(entityId), details });
+  } catch (err) {
+    console.error('Admin audit log write failed:', err.message);
+  }
+}
+
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+router.get('/audit-logs', async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+    const filter = {};
+    if (typeof req.query.action === 'string' && req.query.action.trim()) filter.action = req.query.action.trim().slice(0, 80);
+    const [logs, total] = await Promise.all([
+      AdminAuditLog.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      AdminAuditLog.countDocuments(filter),
+    ]);
+    return res.json({ logs, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (err) {
+    console.error('Admin audit log list error:', err);
+    return res.status(500).json({ error: 'Unable to load audit history' });
+  }
+});
 
 router.get('/providers/status', (_req, res) => res.json(providerStatus()));
 
@@ -63,6 +89,7 @@ router.patch('/bundles/:bundleId/provider', async (req, res) => {
       { new: true, runValidators: true }
     ).lean();
     if (!bundle) return res.status(404).json({ error: 'Bundle not found' });
+    await recordAdminAction(req, 'BUNDLE_PROVIDER_MAPPING_UPDATED', 'bundle', bundle.bundleId, { provider: selected });
     return res.json({ bundle });
   } catch (err) {
     console.error('Admin provider mapping error:', err);
@@ -73,6 +100,7 @@ router.patch('/bundles/:bundleId/provider', async (req, res) => {
 router.post('/orders/:orderId/reconcile', async (req, res) => {
   try {
     const order = await reconcileDataMinesOrder(req.params.orderId);
+    await recordAdminAction(req, 'ORDER_PROVIDER_RECONCILED', 'order', order.orderId, { provider: 'DATAMINES', fulfillmentStatus: order.fulfillmentStatus });
     return res.json({ order });
   } catch (err) {
     console.error('Admin provider reconciliation error:', err);
@@ -83,6 +111,7 @@ router.post('/orders/:orderId/reconcile', async (req, res) => {
 router.post('/orders/:orderId/fulfill', async (req, res) => {
   try {
     const order = await submitPaidOrder(req.params.orderId);
+    await recordAdminAction(req, 'ORDER_FULFILLMENT_SUBMITTED', 'order', order.orderId, { provider: order.fulfillmentProvider, fulfillmentStatus: order.fulfillmentStatus });
     return res.json({ order });
   } catch (err) {
     console.error('Admin fulfillment dispatch error:', err);
@@ -111,6 +140,7 @@ router.patch('/bundles/:bundleId/status', async (req, res) => {
       { new: true, runValidators: true }
     ).select('-__v').lean();
     if (!bundle) return res.status(404).json({ error: 'Bundle not found' });
+    await recordAdminAction(req, req.body.active ? 'BUNDLE_ACTIVATED' : 'BUNDLE_DEACTIVATED', 'bundle', bundle.bundleId, { active: bundle.active });
     return res.json({ bundle });
   } catch (err) {
     console.error('Admin bundle status error:', err);
