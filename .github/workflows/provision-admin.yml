@@ -1,0 +1,38 @@
+name: Provision CelluLite Data administrator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provision-cellulite-admin
+  cancel-in-progress: false
+
+jobs:
+  provision-admin:
+    name: Create or update administrator account
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/backend
+    env:
+      MONGODB_URI: ${{ secrets.ADMIN_PROVISION_MONGODB_URI }}
+      ADMIN_BOOTSTRAP_EMAIL: ${{ secrets.ADMIN_BOOTSTRAP_EMAIL }}
+      ADMIN_BOOTSTRAP_PASSWORD: ${{ secrets.ADMIN_BOOTSTRAP_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install backend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Provision administrator
+        run: npm run admin:provision
