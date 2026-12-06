@@ -9,6 +9,7 @@ const userSchema = new Schema({
   tokenVersion: { type: Number, default: 0 },
   passwordResetTokenHash: { type: String, select: false },
   passwordResetExpiresAt: { type: Date, select: false },
+  passwordResetRequestedAt: { type: Date, select: false },
   createdAt: { type: Date, default: Date.now }
 });
 
