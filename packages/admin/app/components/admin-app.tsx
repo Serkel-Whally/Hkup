@@ -217,8 +217,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   function exportFinancialReport() {
     if (!report) return;
     const rows = [["Date","Paid orders","Refunded orders","Gross collected (GHS)","Refunds (GHS)","Net collected (GHS)"], ...report.daily.map(row => [row.date,row.paidCount,row.refundedCount,row.grossCollected.toFixed(2),row.refunds.toFixed(2),row.netCollected.toFixed(2)])];
-    const csv = "\uFEFF" + rows.map(row => row.map(value => JSON.stringify(String(value))).join(",")).join("\r
-");
+    const csv = "\uFEFF" + rows.map(row => row.map(value => JSON.stringify(String(value))).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = "cellulite-financial-report-" + reportFrom + "-to-" + reportTo + ".csv"; link.click(); URL.revokeObjectURL(url);
   }
