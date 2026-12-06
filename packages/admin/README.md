@@ -43,12 +43,14 @@ The backend CORS allowlist now accepts the customer `FRONTEND_URL` and the separ
 
 ## Current modules
 
-- Overview metrics and order-health summary
-- Order search and status filtering
-- Paid-order fulfillment action with an explicit confirmation
-- Bundle catalogue and bundle creation
-- Data Mines and Techlink provider wallet/connectivity checks
-- Bundle-to-provider mapping using the existing protected admin API
+- `/` — Overview metrics and order-health summary
+- `/orders` — Order search, status filtering, reconciliation and paid-order fulfillment
+- `/customers` — Customer search and individual order history
+- `/reports` — Date-filtered financial reporting and CSV export
+- `/bundles` — Bundle catalogue, activation and provider mapping
+- `/providers` — Data Mines and Techlink wallet/connectivity checks
+
+Each screen has its own Next.js route file under `app/`; the shared authenticated shell and navigation live in `app/components/admin-app.tsx`.
 
 A dedicated GitHub Actions workflow builds this application when files under `packages/admin` change.
 
