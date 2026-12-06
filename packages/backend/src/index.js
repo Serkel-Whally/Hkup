@@ -23,8 +23,9 @@ async function start() {
   console.log('Connected to MongoDB');
 
   const app = express();
-  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
-    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  const allowedOrigins = [process.env.FRONTEND_URL || 'http://localhost:3000', process.env.ADMIN_URL || '']
+    .flatMap((value) => value.split(','))
+    .map((origin) => origin.trim()).filter(Boolean);
 
   app.use(cors({
     origin(origin, callback) {
