@@ -22,6 +22,12 @@ const orderSchema = new Schema({
     enum: ['NEW', 'AWAITING_PAYMENT', 'PAID', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REFUNDED'],
     default: 'NEW',
   },
+  fulfillmentStatus: {
+    type: String,
+    enum: ['NOT_SUBMITTED', 'SUBMITTING', 'SUBMITTED', 'UNKNOWN', 'REJECTED', 'PROCESSING', 'COMPLETED', 'FAILED'],
+    default: 'NOT_SUBMITTED',
+  },
+  fulfillmentProvider: { type: String, enum: ['DATAMINES', 'TECHLINK', null], default: null },
   paymentMethod: { type: String, default: 'Wallet' },
   paymentProvider: { type: String, default: null },
   providerPaymentId: { type: String, default: null },
@@ -36,5 +42,6 @@ const orderSchema = new Schema({
 orderSchema.index({ userId: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, createdAt: -1 });
+orderSchema.index({ fulfillmentStatus: 1, createdAt: -1 });
 
 module.exports = model('Order', orderSchema);
