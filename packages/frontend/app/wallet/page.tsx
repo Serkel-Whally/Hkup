@@ -112,7 +112,7 @@ export default function WalletPage() {
         <header>
           <p className="text-sm font-semibold text-sky-600">Your account</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Wallet</h1>
-          <p className="mt-2 text-sm text-slate-600">View your available balance and securely add funds.</p>
+          <p className="mt-2 text-sm text-slate-600">Review your verified funding history and securely add funds.</p>
         </header>
 
         {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p> : null}
@@ -120,11 +120,11 @@ export default function WalletPage() {
 
         <section className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
           <div className="rounded-2xl bg-gradient-to-br from-sky-700 to-cyan-500 p-6 text-white shadow-sm sm:p-8">
-            <div className="flex items-center gap-2 text-sm text-white/85"><WalletCards size={18} /> Available balance</div>
+            <div className="flex items-center gap-2 text-sm text-white/85"><WalletCards size={18} /> Total verified funding</div>
             <p className="mt-4 text-3xl font-bold tracking-tight">
               {loading ? "Loading..." : balance === null ? "Unavailable" : `GH₵ ${balance.toFixed(2)}`}
             </p>
-            <p className="mt-2 text-sm text-white/80">Only verified wallet funding is included in this balance.</p>
+            <p className="mt-2 text-sm text-white/80">Wallet spending is not enabled yet. This figure shows completed funding only.</p>
           </div>
 
           <form onSubmit={handleFunding} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
