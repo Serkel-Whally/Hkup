@@ -126,7 +126,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
           if (!cancelled) { setAuditLogs(data.logs || []); setAuditPages(Math.max(1, data.pagination?.pages || 1)); }
         } else if (section === "support") {
           const params = new URLSearchParams({ page: "1", limit: "50" });
-          if (status) params.set("status", status);
+          if (supportStatusFilter) params.set("status", supportStatusFilter);
           if (query.trim()) params.set("q", query.trim());
           const data = await api(`/api/admin/support-tickets?${params.toString()}`);
           if (!cancelled) setSupportTickets(data.tickets || []);
