@@ -198,6 +198,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
       setNotice(`Provider status refreshed for ${orderId}.`);
       const data = await api("/api/admin/orders?page=1&limit=50");
       setOrders(data.orders || []);
+      if (section === "order-detail" && orderId) { const detail = await api(`/api/admin/orders/${encodeURIComponent(orderId)}`); setOrderDetail(detail.order || null); }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reconcile provider status."); }
   }
 
@@ -208,6 +209,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
       await api(`/api/admin/orders/${encodeURIComponent(orderId)}/fulfill`, { method: "POST" });
       setNotice(`Fulfillment request submitted for ${orderId}.`);
       const data = await api(`/api/admin/orders?page=1&limit=50`); setOrders(data.orders || []);
+      if (section === "order-detail" && orderId) { const detail = await api(`/api/admin/orders/${encodeURIComponent(orderId)}`); setOrderDetail(detail.order || null); }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to submit fulfillment."); }
   }
 
