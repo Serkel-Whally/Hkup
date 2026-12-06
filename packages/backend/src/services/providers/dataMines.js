@@ -36,7 +36,7 @@ async function getBalance() {
 }
 
 async function createOrder({ productId, phone, clientRef }) {
-  if (!Number.isInteger(Number(productId))) throw new Error('A Data Mines product ID mapping is required');
+  if (!Number.isInteger(Number(productId)) || Number(productId) <= 0) throw new Error('A valid Data Mines product ID mapping is required');
   const result = await request('/orders.php', {
     method: 'POST',
     body: JSON.stringify({ product_id: Number(productId), phone, client_ref: clientRef }),
