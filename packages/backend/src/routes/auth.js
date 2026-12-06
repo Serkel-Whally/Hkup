@@ -9,7 +9,7 @@ const router = express.Router();
 const JWT_EXPIRES_IN = '7d';
 
 function signToken(user) {
-  return jwt.sign({ sub: user._id }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign({ sub: user._id, ver: Number(user.tokenVersion || 0) }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 router.post('/register', async (req, res) => {
@@ -74,7 +74,15 @@ router.post('/login', async (req, res) => {
   }
 });
 
-router.post('/logout', (req, res) => res.json({ ok: true }));
+router.post('/logout', requireAuth, async (req, res) => {
+  try {
+    await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Logout error:', err.message || err);
+    return res.status(500).json({ error: 'Unable to end session' });
+  }
+});
 
 router.get('/me', requireAuth, (req, res) => {
   res.json({
