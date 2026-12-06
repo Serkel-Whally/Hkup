@@ -26,7 +26,6 @@ import MobileBottomNavigation from "./mobile-bottom-navigation";
 import { CheckoutPage } from "@/app/checkout/checkout-form";
 import AnnouncementPopup from "./announcement-popup";
 import { toast } from "sonner";
-import { getStoredNotifications } from "@/app/lib/notifications";
 import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
 
 export function DashboardShell({ children, active = "/dashboard", hideNavigation = false }: any) {
@@ -60,8 +59,22 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	}, [pathname, router]);
 
 	useEffect(() => {
-		const updateUnreadCount = () => {
-			setAnnouncementUnreadCount(getStoredNotifications().filter((notification) => notification.unread).length);
+		const updateUnreadCount = async () => {
+			try {
+				const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+				const response = await fetch(`${apiUrl}/api/notifications`, {
+					headers: authHeaders(),
+					cache: "no-store",
+				});
+				if (!response.ok) {
+					setAnnouncementUnreadCount(0);
+					return;
+				}
+				const data = await response.json();
+				setAnnouncementUnreadCount(Number(data.unreadCount) || 0);
+			} catch {
+				setAnnouncementUnreadCount(0);
+			}
 		};
 
 		updateUnreadCount();
