@@ -81,7 +81,7 @@ router.post('/forgot-password', async (req, res) => {
   const genericMessage = 'If an account exists for that email and password recovery is configured, a reset link will be sent shortly.';
   try {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(200).json({ message: genericMessage });
     }
     const user = await User.findOne({ email });
@@ -104,7 +104,7 @@ router.post('/forgot-password', async (req, res) => {
     );
     if (!requestUpdate.modifiedCount) return res.status(200).json({ message: genericMessage });
 
-    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\\/$/, '');
+    const frontendBase = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\/$/, '');
     const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(token)}`;
     try {
       await sendPasswordResetEmail({ to: user.email, resetUrl });
