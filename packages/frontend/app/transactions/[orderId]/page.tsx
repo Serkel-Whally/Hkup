@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock3, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, Printer, XCircle } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
 
@@ -74,6 +74,8 @@ export default function TransactionDetailsPage() {
 
   const isComplete = order?.orderStatus === "COMPLETED";
   const isFailed = ["FAILED", "CANCELLED"].includes(order?.orderStatus || "");
+  const isRefunded = order?.paymentStatus === "REFUNDED" || order?.orderStatus === "REFUNDED";
+  const paymentConfirmed = order?.paymentStatus === "PAID" || isRefunded;
 
   return (
     <DashboardShell active="/transactions">
@@ -88,7 +90,18 @@ export default function TransactionDetailsPage() {
           <p className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700" role="alert">{error}</p>
         ) : order ? (
           <>
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+              <p className="text-sm text-slate-500">Your order information and payment record</p>
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700">
+                <Printer size={16} /> {paymentConfirmed ? "Print receipt" : "Print order summary"}
+              </button>
+            </div>
+
+            <section id="printable-receipt" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+              <div className="mb-6 hidden border-b border-slate-200 pb-5 print:block">
+                <p className="text-2xl font-extrabold tracking-tight text-slate-900">CelluLite Data</p>
+                <p className="mt-1 text-sm text-slate-500">{paymentConfirmed ? "Payment receipt" : "Order summary — payment not confirmed"}</p>
+              </div>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-slate-500">Order reference</p>
@@ -96,7 +109,7 @@ export default function TransactionDetailsPage() {
                 </div>
                 <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${isComplete ? "bg-emerald-50 text-emerald-700" : isFailed ? "bg-rose-50 text-rose-700" : "bg-sky-50 text-sky-700"}`}>
                   {isComplete ? <CheckCircle2 size={16} /> : isFailed ? <XCircle size={16} /> : <Clock3 size={16} />}
-                  {order.orderStatus}
+                  {isRefunded ? "REFUNDED" : order.orderStatus}
                 </span>
               </div>
 
@@ -106,11 +119,23 @@ export default function TransactionDetailsPage() {
                 <Detail label="Recipient number" value={order.recipientPhone || "Not available"} />
                 <Detail label="Amount" value={`${order.currency || "GHS"} ${Number(order.amount).toFixed(2)}`} />
                 <Detail label="Payment status" value={order.paymentStatus} />
+                <Detail label="Delivery status" value={order.orderStatus} />
+                {order.paymentProvider ? <Detail label="Payment provider" value={order.paymentProvider} /> : null}
                 <Detail label="Payment method" value={order.paymentMethod || "Not available"} />
                 <Detail label="Placed" value={formatDate(order.createdAt)} />
                 <Detail label="Paid" value={formatDate(order.paidAt)} />
                 {order.completedAt ? <Detail label="Completed" value={formatDate(order.completedAt)} /> : null}
               </dl>
+
+              {paymentConfirmed ? (
+                <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800 print:border-slate-300 print:bg-white print:text-slate-800">
+                  {isRefunded ? "This payment has been marked as refunded." : "Payment confirmed. Keep this receipt for your records."}
+                </p>
+              ) : (
+                <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 print:border-slate-300 print:bg-white print:text-slate-800">
+                  Payment has not been confirmed. This document is an order summary, not a payment receipt.
+                </p>
+              )}
 
               {order.failureReason ? (
                 <p className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
