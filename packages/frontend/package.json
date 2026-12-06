@@ -1,7 +1,7 @@
 {
   "name": "@xbundle/frontend",
   "version": "1.0.0",
-  "description": "xBundle frontend application",
+  "description": "CelluLite Data customer web application",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
