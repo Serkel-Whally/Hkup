@@ -46,7 +46,8 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [supportTicket, setSupportTicket] = useState<SupportTicket | null>(null);
-  const [supportReply, setSupportReply] = useState("");\n  const [supportStatusFilter, setSupportStatusFilter] = useState("");
+  const [supportReply, setSupportReply] = useState("");
+  const [supportStatusFilter, setSupportStatusFilter] = useState("");
   const [auditPage, setAuditPage] = useState(1);
   const [auditPages, setAuditPages] = useState(1);
   const [reportFrom, setReportFrom] = useState(() => new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10));
