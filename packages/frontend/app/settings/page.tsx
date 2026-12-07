@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "@/app/providers";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 import {
   ArrowLeft, Check, ChevronRight, CircleHelp, FileText,
-  LockKeyhole, Moon, Palette, ShieldCheck, Sun, UserRound,
+  LockKeyhole, Moon, Palette, ShieldCheck, Sun, UserRound, Mail,
 } from "lucide-react";
 
 const themeOptions = [
@@ -13,8 +15,58 @@ const themeOptions = [
   { value: "dark", label: "Dark", description: "A darker interface for low-light use.", icon: Moon },
 ] as const;
 
+type AccountUser = { name: string; email: string; phone: string };
+
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const [user, setUser] = useState<AccountUser>({ name: "Customer", email: "", phone: "" });
+  const [draft, setDraft] = useState({ name: "Customer", phone: "" });
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (session?.user) {
+      const current = {
+        name: session.user.name || "Customer",
+        email: session.user.email || "",
+        phone: session.user.phone || "",
+      };
+      setUser(current);
+      setDraft({ name: current.name, phone: current.phone });
+    }
+  }, []);
+
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+    setSaving(true);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const response = await fetch(apiUrl + "/api/auth/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(draft),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.user) throw new Error(data.error || "Unable to save your details.");
+      const updated = {
+        name: data.user.name || "Customer",
+        email: data.user.email || user.email,
+        phone: data.user.phone || "",
+      };
+      setUser(updated);
+      const session = getAuthSession();
+      if (session) saveAuthSession({ ...session, user: { ...session.user, ...updated } });
+      setDraft({ name: updated.name, phone: updated.phone });
+      setFeedback({ type: "success", message: "Your account information has been updated." });
+    } catch (error) {
+      setFeedback({ type: "error", message: error instanceof Error ? error.message : "Unable to save your details." });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <DashboardShell active="/settings">
@@ -52,7 +104,19 @@ export default function SettingsPage() {
             <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><UserRound size={19} /></span>
             <div><h2 className="font-extrabold text-slate-900">Account</h2><p className="mt-1 text-xs text-slate-500">Update your name and Ghana phone number.</p></div>
           </div>
-          <div className="p-3 sm:p-4"><SettingsLink href="/profile" icon={<UserRound size={18} />} title="Personal information" description="Edit your name and phone number" /></div>
+          <div className="space-y-4 p-5 sm:p-6">
+            <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+              <UserRound size={18} className="text-slate-500" />
+              <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current account</p><p className="mt-1 truncate text-sm font-bold text-slate-800">{user.name}</p><p className="truncate text-xs text-slate-500">{user.email || "No email address"}</p></div>
+            </div>
+            {feedback ? <p role="status" className={"rounded-xl p-3 text-xs " + (feedback.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{feedback.message}</p> : null}
+            <form onSubmit={saveProfile} className="space-y-4">
+              <div><label htmlFor="settings-account-name" className="mb-1.5 block text-xs font-bold text-slate-600">Full name</label><input id="settings-account-name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} maxLength={100} required autoComplete="name" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /></div>
+              <div><label htmlFor="settings-account-phone" className="mb-1.5 block text-xs font-bold text-slate-600">Ghana phone number</label><input id="settings-account-phone" type="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} autoComplete="tel" placeholder="0241234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /><p className="mt-1.5 text-[11px] text-slate-500">Use a Ghana number, or leave it blank.</p></div>
+              <div><label className="mb-1.5 block text-xs font-bold text-slate-600">Email address</label><div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-sm text-slate-500"><Mail size={15} /> <span className="min-w-0 flex-1 truncate">{user.email || "Not provided"}</span><span className="text-[10px]">(read-only)</span></div></div>
+              <button type="submit" disabled={saving} className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{saving ? "Saving..." : "Save account changes"}</button>
+            </form>
+          </div>
         </section>
 
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
@@ -75,7 +139,7 @@ export default function SettingsPage() {
           <div className="p-3 sm:p-4"><SettingsLink href="/support" icon={<CircleHelp size={18} />} title="Help centre" description="Get help with orders, payments and your account" /></div>
         </section>
 
-        <p className="px-1 text-center text-xs text-slate-400">Your name and Ghana phone number can be edited from your profile. Email address changes and password reset are not yet available.</p>
+        <p className="px-1 text-center text-xs text-slate-400">Your name and Ghana phone number can be edited here. Email address changes and password reset are not yet available.</p>
       </div>
     </DashboardShell>
   );
