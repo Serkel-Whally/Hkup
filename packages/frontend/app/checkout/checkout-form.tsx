@@ -50,8 +50,6 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
   const [price, setPrice] = useState<string | null>(details?.price ?? null);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [touched, setTouched] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const close = useMemo(() => onClose ?? (() => router.back()), [onClose, router]);
@@ -160,30 +158,9 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
                 {phoneError ? <p id="recipient-phone-help" className="mt-2 text-sm text-red-600" role="alert">{phoneError}</p> : null}
               </section>
 
-              <section>
-                <div className="mb-3"><h2 className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900">Promo code</h2><p className="mt-1 text-[13px] text-slate-500">Have a discount code?</p></div>
-                <div className="flex gap-2">
-                  <input
-                    value={promoCode}
-                    onChange={(event) => {
-                      setPromoCode(event.target.value.toUpperCase());
-                      setPromoApplied(false);
-                    }}
-                    placeholder="Enter promo code"
-                    className="flex-1 rounded-[14px] border border-slate-200 bg-white px-3 py-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!promoCode.trim()) return;
-                      setPromoApplied(true);
-                    }}
-                    className="rounded-[14px] bg-slate-900 px-4 py-3 text-[13px] font-semibold text-white hover:bg-slate-800"
-                  >
-                    Apply
-                  </button>
-                </div>
-                {promoApplied ? <p className="mt-2 text-sm font-semibold text-emerald-600" role="status">Promo code applied to this order.</p> : null}
+              <section className="rounded-[14px] border border-slate-200 bg-slate-50 px-3.5 py-3">
+                <p className="text-[13px] font-medium text-slate-700">Promo codes are not available yet.</p>
+                <p className="mt-1 text-[12px] text-slate-500">The amount shown below is the full amount you will be asked to pay.</p>
               </section>
 
               <section>
@@ -202,12 +179,6 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
                       <span className="text-slate-600">Subtotal</span>
                       <span className="font-medium text-slate-900">{price ?? "GH₵ 0.00"}</span>
                     </div>
-                    {promoApplied ? (
-                      <div className="flex items-center justify-between gap-3 text-[15px]">
-                        <span className="text-slate-600">Promo</span>
-                        <span className="font-medium text-emerald-600">-GH₵ 0.00</span>
-                      </div>
-                    ) : null}
                     <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-2 text-[15px]">
                       <span className="font-semibold text-slate-900">Total</span>
                       <span className="font-bold text-slate-900">{price ?? "GH₵ 0.00"}</span>
@@ -237,7 +208,6 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
           validity={validity}
           price={price}
           recipient={phoneNumber}
-          promoCode={promoApplied ? promoCode : undefined}
           onClose={handleClosePaymentModal}
         />
       )}
