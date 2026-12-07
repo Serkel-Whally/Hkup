@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, CreditCard, LockKeyhole, Mail, Phone, ShieldCheck, UserRound, Wallet } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, CreditCard, LockKeyhole, ShieldCheck, Wallet } from "lucide-react";
 import { getAuthSession } from "@/app/lib/auth";
 
 type ProfileUser = { name: string; email: string; phone: string };
@@ -77,9 +77,6 @@ function Panel({ title, description, icon, children }: { title: string; descript
   return <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5 flex items-start gap-3"><span className="rounded-xl bg-sky-50 p-2.5 text-sky-700">{icon}</span><div><h2 className="font-extrabold text-slate-900">{title}</h2><p className="mt-1 text-xs text-slate-500">{description}</p></div></div><div className="space-y-3">{children}</div></section>;
 }
 
-function Detail({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-3 rounded-xl border border-slate-100 p-3"><span className="text-slate-400">{icon}</span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p><p className="mt-1 truncate text-sm font-bold text-slate-800">{value}</p></div></div>;
-}
 
 function Action({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
   return <Link href={href} className="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-sky-200 hover:bg-sky-50/60"><span className="rounded-xl bg-slate-100 p-2.5 text-slate-600 transition group-hover:bg-white group-hover:text-sky-700">{icon}</span><span className="min-w-0 flex-1"><span className="block text-sm font-bold text-slate-800">{title}</span><span className="mt-0.5 block text-xs text-slate-500">{description}</span></span><ChevronRight size={17} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-700" /></Link>;
