@@ -21,8 +21,8 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Basic authentication (JWT, login/signup)
 - [x] Database schema (MongoDB with Mongoose)
 - [x] User models and profiles
-- [ ] Admin authentication foundation
-- [ ] Role-based permission enforcement
+- [x] Admin authentication foundation (admin-only login and provisioning)
+- [ ] Role-based permission enforcement (fine-grained roles are still missing)
 
 ### Deliverables
 - Working authentication system
@@ -32,7 +32,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - Basic user profile schema
 
 ### Current Status
-🔄 **In Progress** — Customer registration, login, and JWT-protected endpoints are implemented. Admin-only authorization and standardized environment configuration remain incomplete.
+🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; fine-grained role permissions and final production configuration remain incomplete.
 
 ---
 
@@ -60,13 +60,14 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 | Dashboard | ✅ Complete | Loads account context, bundles, orders, and wallet balance |
 | Buy Data | ✅ Mostly Complete | Network/bundle selection works |
 | Checkout | ✅ Complete | Recipient and payment selection with server-side payment verification |
-| Profile | 🔄 Partial | Displays account details; profile editing and preferences remain |
+| Profile / Settings | ✅ Complete | Profile overview is separate; account details are editable under Settings → Account |
 | Transactions | ✅ Complete | Loads the signed-in customer's orders from the backend |
 | Transaction Details | ✅ Complete | Shows an owned order and its payment/delivery status |
 | Wallet | ✅ Complete | Shows settled funding balance and activity; wallet spending remains Phase 3 |
 
 ### What's Left
-- [ ] Complete profile editing and account preference actions
+- [x] Move personal-information editing into Settings → Account
+- [ ] Complete remaining account preference actions
 - [ ] Validate Paystack funding and order flows with configured provider credentials and deployed webhook
 - [ ] Add wallet debit/refund ledger operations as part of Phase 3
 
@@ -135,7 +136,7 @@ Customer notified
 
 ---
 
-## Phase 4 — Admin Platform ❌ (Not Started)
+## Phase 4 — Admin Platform 🔄 (Partially Implemented)
 
 **Focus**: Building the administrative interface
 
@@ -179,6 +180,10 @@ Feature Access
 
 Settings
 ```
+
+### Current Status
+
+🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. Payment, wallet, refund, network, announcement, system-settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
 
 ### Admin Dashboard KPIs
 - Today's Sales (GH₵ amount)
