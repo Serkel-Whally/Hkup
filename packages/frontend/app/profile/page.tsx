@@ -4,49 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, CreditCard, LockKeyhole, Mail, Phone, ShieldCheck, UserRound, Wallet } from "lucide-react";
-import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
+import { getAuthSession } from "@/app/lib/auth";
 
 type ProfileUser = { name: string; email: string; phone: string };
 
 export default function ProfilePage() {
   const [user, setUser] = useState<ProfileUser>({ name: "Customer", email: "", phone: "" });
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ name: "Customer", phone: "" });
-  const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
-
-  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFeedback(null);
-    setSaving(true);
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-      const response = await fetch(`${apiUrl}/api/auth/profile`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(draft),
-        cache: "no-store",
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.user) throw new Error(data.error || "Unable to save your details.");
-      const nextUser = {
-        name: data.user.name || "Customer",
-        email: data.user.email || user.email,
-        phone: data.user.phone || "",
-      };
-      setUser(nextUser);
-      const session = getAuthSession();
-      if (session) saveAuthSession({ ...session, user: { ...session.user, ...nextUser } });
-      setDraft({ name: nextUser.name, phone: nextUser.phone });
-      setEditing(false);
-      setFeedback({ type: "success", message: "Your profile details have been updated." });
-    } catch (error) {
-      setFeedback({ type: "error", message: error instanceof Error ? error.message : "Unable to save your details." });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   useEffect(() => {
     const session = getAuthSession();
     if (session?.user) {
@@ -56,7 +19,6 @@ export default function ProfilePage() {
         phone: session.user.phone || "",
       };
       setUser(currentUser);
-      setDraft({ name: currentUser.name, phone: currentUser.phone });
     }
   }, []);
 
@@ -66,7 +28,7 @@ export default function ProfilePage() {
     <DashboardShell active="/profile">
       <div className="mx-auto max-w-6xl space-y-7 pb-8">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-sky-600">Your account</p><h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Profile</h1><p className="mt-1 text-sm text-slate-500">Your personal details and account shortcuts.</p></div>
+          <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-sky-600">Your account</p><h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Profile</h1><p className="mt-1 text-sm text-slate-500">Your account overview and useful shortcuts.</p></div>
           <Link href="/support" className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 hover:text-sky-800">Need help? <ArrowUpRight size={16} /></Link>
         </div>
 
@@ -89,24 +51,6 @@ export default function ProfilePage() {
 
         <section className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
           <div className="space-y-5">
-            <Panel title="Personal information" description="Manage the details associated with your account" icon={<UserRound size={18} />}>
-              {feedback ? <p role="status" className={`rounded-xl p-3 text-xs ${feedback.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{feedback.message}</p> : null}
-              {editing ? (
-                <form onSubmit={saveProfile} className="space-y-4">
-                  <div><label htmlFor="profile-name" className="mb-1.5 block text-xs font-bold text-slate-600">Full name</label><input id="profile-name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} maxLength={100} required autoComplete="name" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /></div>
-                  <div><label htmlFor="profile-phone" className="mb-1.5 block text-xs font-bold text-slate-600">Ghana phone number</label><input id="profile-phone" type="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} autoComplete="tel" placeholder="0241234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /><p className="mt-1.5 text-[11px] text-slate-500">Use a Ghana number, or leave it blank.</p></div>
-                  <div><label className="mb-1.5 block text-xs font-bold text-slate-600">Email address</label><p className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-sm text-slate-500">{user.email || "Not provided"} <span className="ml-1 text-[10px]">(cannot be changed here)</span></p></div>
-                  <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving} className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-700 disabled:opacity-60">{saving ? "Saving..." : "Save changes"}</button><button type="button" disabled={saving} onClick={() => { setDraft({ name: user.name, phone: user.phone }); setEditing(false); setFeedback(null); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</button></div>
-                </form>
-              ) : (
-                <>
-                  <Detail icon={<UserRound size={17} />} label="Full name" value={user.name} />
-                  <Detail icon={<Mail size={17} />} label="Email address" value={user.email || "Not provided"} />
-                  <Detail icon={<Phone size={17} />} label="Phone number" value={user.phone || "Not provided"} />
-                  <button type="button" onClick={() => { setDraft({ name: user.name, phone: user.phone }); setEditing(true); setFeedback(null); }} className="w-full rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-700 transition hover:bg-sky-100">Edit personal details</button>
-                </>
-              )}
-            </Panel>
             <Panel title="Account protection" description="Keep your sign-in details private" icon={<ShieldCheck size={18} />}>
               <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-4"><span className="rounded-xl bg-white p-2 text-emerald-700"><LockKeyhole size={18} /></span><div><p className="text-sm font-extrabold text-emerald-900">Protect your account</p><p className="mt-1 text-xs leading-5 text-emerald-800">Never share your password, one-time passcode, or mobile-money PIN with anyone.</p></div></div>
               <Action href="/settings" icon={<LockKeyhole size={17} />} title="Security settings" description="Review your account settings" />
