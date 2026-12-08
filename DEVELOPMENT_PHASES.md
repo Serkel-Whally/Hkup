@@ -63,7 +63,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 | Profile / Settings | ✅ Complete | Profile overview is separate; account details are editable under Settings → Account |
 | Transactions | ✅ Complete | Loads the signed-in customer's orders from the backend |
 | Transaction Details | ✅ Complete | Shows an owned order and its payment/delivery status |
-| Wallet | 🔄 Partial | Spendable balance, funding history, purchase ledger and wallet checkout are implemented; admin adjustments/refunds remain |
+| Wallet | 🔄 Partial | Spendable balance, funding history, purchase ledger and wallet checkout are implemented; audited admin adjustments and refund ledger entries are available; live financial reconciliation remains |
 
 ### What's Left
 - [x] Move personal-information editing into Settings → Account
@@ -71,7 +71,9 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [ ] Validate Paystack funding and order flows with configured provider credentials and deployed webhook
 - [x] Add atomic wallet purchase debits and a transaction ledger
 - [x] Add wallet refund credits and controlled Paystack refund workflow
-- [ ] Add audited administrative wallet adjustments
+- [x] Add dual-control audited administrative wallet adjustments
+- [x] Add read-only wallet/payment/refund reconciliation checks
+- [x] Add persisted security alerts for stale payments, repeated failures, uncertain fulfillment/refunds and wallet ledger mismatches
 
 ---
 
@@ -84,7 +86,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Network management (structure ready)
 - [x] Order creation, ownership, idempotency and customer history; advanced lifecycle verification remains
 - [x] Paystack initialization, verification, signed webhook, and structured Payment records
-- [x] Wallet funding credits, purchase debits and approved wallet refund credits use integer-pesewa balances and ledger entries; administrative adjustments remain disabled
+- [x] Wallet funding credits, purchase debits, approved refunds and dual-control admin adjustments use integer-pesewa balances and ledger entries
 - [x] Payment verification (Paystack webhook processing)
 - [~] Data Mines and Techlink integration foundations exist; live credentials and delivery tests remain
 - [~] Payment-to-fulfillment workflow and provider callbacks exist; full live end-to-end verification remains
@@ -99,6 +101,9 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
 - 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
 - 🔄 `/api/admin/finance/refunds` — Permission-scoped refund requests, separate-admin approval, Paystack submission, signed status webhooks and reconciliation; live provider workflow remains unverified
+- 🔄 `/api/admin/finance/wallet-adjustments` — Dual-control credit/debit requests; approval atomically updates account, immutable ledger, adjustment state and audit record
+- 🔄 `/api/admin/finance/reconciliation/*` — Read-only wallet balance/ledger, stale payment, funding-ledger, refund and paid-order/payment checks
+- 🔄 `/api/admin/finance/security/*` — On-demand persisted anomaly scans for stale payments, repeated failed attempts, unresolved refunds, uncertain fulfillment and wallet mismatches
 - 🔄 `/api/admin/administrators/:id/permissions` — Audited delegated finance permission assignment; full Admin role retains unrestricted access
 
 ### Order Processing Workflow (From plan.md section 50)
@@ -136,7 +141,9 @@ Customer notified
 - `Order` (partial)
 - `User` ✅ (exists)
 - `WalletAccount` ✅ (per-customer spendable balance stored as integer pesewas)
-- `WalletLedger` 🔄 (funding credits, purchase debits and approved wallet refund credits; administrative adjustments remain disabled)
+- `WalletLedger` 🔄 (funding credits, purchase debits, approved wallet refund credits and dual-control adjustments)
+- `WalletAdjustment` 🔄 (reasoned credit/debit request, separate approver, applied/rejected state)
+- `SecurityAlert` 🔄 (persisted, re-scannable operational anomaly signals)
 - `Refund` 🔄 (order refund requests, approval history, Paystack references and provider status lifecycle)
 - `WalletTransaction` (Paystack funding attempts and verification history)
 - `Payment` ✅ (structured records for new order payments and wallet funding)
@@ -459,8 +466,9 @@ yarn dev
 5. ✅ Wallet funding flow — Initializes and verifies Paystack funding server-side
 6. ❌ Complete order lifecycle and model for provider processing
 7. ✅ Add wallet-funded checkout, atomic purchase debits and ledger history
-8. 🔄 Implement refund credits and admin wallet management
-9. 🔄 Validate Paystack end-to-end with configured credentials and webhook configuration
+8. ✅ Implement refund credits, admin wallet management and dual-control wallet adjustments
+9. 🔄 Add scheduled reconciliation/security scans and verify all financial workflows against live provider test transactions
+10. 🔄 Validate Paystack end-to-end with configured credentials and webhook configuration
 
 ### Medium Priority (Phase 4)
 1. Build admin dashboard shell
@@ -471,7 +479,8 @@ yarn dev
 ### Later (Phase 5 & 6)
 1. Notifications and announcements
 2. Receipt generation
-3. Security audit and hardening
+3. 🔄 Security alert monitoring and financial reconciliation
+4. Security audit and hardening
 4. Performance optimization
 
 ---
