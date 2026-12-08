@@ -57,7 +57,7 @@ export function PaymentModal({
     let active = true;
     const loadWalletBalance = async () => {
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/wallets`, {
+        const response = await fetch(`${"/backend"}/api/wallets`, {
           headers: authHeaders(),
         });
         if (!response.ok) return;
@@ -99,7 +99,7 @@ export function PaymentModal({
         ...authHeaders(),
       };
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/orders`,
+        `${"/backend"}/api/orders`,
         {
           method: "POST",
           headers,
@@ -129,7 +129,7 @@ export function PaymentModal({
       setLoading(true);
       setSubmitError("");
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const apiUrl = "/backend";
       idempotencyKey.current = idempotencyKey.current || (window.crypto?.randomUUID?.() ?? `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
       if (paymentMethod === "wallet") {
         const walletResponse = await fetch(`${apiUrl}/api/wallets/purchase`, {
