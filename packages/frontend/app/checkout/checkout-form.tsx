@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PaymentModal } from "./payment-modal";
+import { getAuthSession } from "@/app/lib/auth";
 
 const NETWORKS = [
   { id: "mtn", name: "MTN", logo: "/mtn.svg" },
@@ -53,6 +54,15 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
   const [submitError, setSubmitError] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const close = useMemo(() => onClose ?? (() => router.back()), [onClose, router]);
+
+  useEffect(() => {
+    if (modal || typeof window === "undefined") return;
+    if (!getAuthSession()?.token) {
+      const next = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/login?next=${encodeURIComponent(next)}`);
+      return;
+    }
+  }, [modal, router]);
 
   useEffect(() => {
     if (details || typeof window === "undefined") return;
