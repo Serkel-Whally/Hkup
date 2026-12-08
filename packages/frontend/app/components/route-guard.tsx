@@ -9,8 +9,17 @@ const PUBLIC_PATHS = new Set([
   "/login", "/signup", "/forgot-password", "/reset-password",
 ]);
 
+const PROTECTED_ROOTS = [
+  "/dashboard", "/checkout", "/payment", "/transactions",
+  "/wallet", "/profile", "/settings", "/notifications",
+];
+
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.has(pathname);
+}
+
+function isProtectedPath(pathname: string) {
+  return PROTECTED_ROOTS.some((root) => pathname === root || pathname.startsWith(root + "/"));
 }
 
 export function RouteGuard({ children }: { children: React.ReactNode }) {
@@ -21,7 +30,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    if (isPublicPath(pathname)) {
+    if (!isProtectedPath(pathname)) {
       setCheckedPath(pathname);
       return () => { active = false; };
     }
@@ -57,7 +66,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [pathname, router]);
 
-  if (!isPublicPath(pathname) && checkedPath !== pathname) {
+  if (isProtectedPath(pathname) && checkedPath !== pathname) {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-50 px-5 text-slate-600">
         <div className="text-center" role="status" aria-live="polite">
