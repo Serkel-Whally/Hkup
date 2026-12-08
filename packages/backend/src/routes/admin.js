@@ -47,7 +47,7 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-router.get('/administrators', async (_req, res) => {
+router.get('/administrators', async (req, res) => {
   try {
     const filter = { roles: 'User' };
     if (typeof req.query.q === 'string' && req.query.q.trim()) {
