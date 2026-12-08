@@ -50,8 +50,9 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
         if (active) setCheckedPath(pathname);
       })
       .catch(() => {
+        if (!active) return;
         clearAuthSession();
-        if (active) router.replace(`/login?next=${encodeURIComponent(target)}`);
+        router.replace(`/login?next=${encodeURIComponent(target)}`);
       });
 
     return () => { active = false; };
