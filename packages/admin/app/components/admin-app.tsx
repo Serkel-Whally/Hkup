@@ -176,7 +176,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
         } else if (section === "adjustments") {
           const [adjustmentData, customerData] = await Promise.all([
             api("/api/admin/finance/wallet-adjustments"),
-            api("/api/admin/customers?page=1&limit=100" + (query.trim() ? "&q=" + encodeURIComponent(query.trim()) : "")),
+            api("/api/admin/finance/wallet-adjustments/customers" + (query.trim() ? "?q=" + encodeURIComponent(query.trim()) : "")),
           ]);
           if (!cancelled) { setWalletAdjustments(adjustmentData.adjustments || []); setCustomers(customerData.customers || []); }
         } else if (section === "reconciliation") {
