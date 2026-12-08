@@ -13,16 +13,30 @@ const paymentsRoutes = require('./routes/payments');
 const walletsRoutes = require('./routes/wallets');
 const adminRoutes = require('./routes/admin');
 const adminFinanceRoutes = require('./routes/adminFinance').router;
+const Refund = require('./models/Refund');
 const notificationsRoutes = require('./routes/notifications');
 const supportRoutes = require('./routes/support');
 
 const PORT = process.env.PORT || 5000;
+
+async function ensureRefundIndexes() {
+  let indexes = [];
+  try { indexes = await Refund.collection.indexes(); }
+  catch (error) { if (error.code !== 26 && error.codeName !== 'NamespaceNotFound') throw error; }
+  const legacyUniqueOrderIndex = indexes.find((index) => index.key?.orderId === 1 && index.unique);
+  if (legacyUniqueOrderIndex) {
+    await Refund.collection.dropIndex(legacyUniqueOrderIndex.name);
+    console.log('Removed legacy unique refund order index');
+  }
+  await Refund.createIndexes();
+}
 
 async function start() {
   getJwtSecret();
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI must be configured');
   await connect();
   console.log('Connected to MongoDB');
+  await ensureRefundIndexes();
 
   const app = express();
   // Render health checks use this endpoint; MongoDB is already connected before the server starts.
