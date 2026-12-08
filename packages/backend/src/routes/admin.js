@@ -11,6 +11,8 @@ const WalletLedger = require('../models/WalletLedger');
 const { syncCompletedFundingForUser, fromPesewas } = require('../services/walletLedger');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { recordAdminAudit } = require('../services/adminAudit');
+const ADMIN_PERMISSION_CATALOG = require('../config/adminPermissions');
+const mongoose = require('mongoose');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
 
@@ -43,6 +45,56 @@ function adminPublicTicket(ticket) {
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+router.get('/administrators', async (_req, res) => {
+  try {
+    const administrators = await User.find({
+      $or: [{ roles: 'Admin' }, { adminPermissions: { $in: ADMIN_PERMISSION_CATALOG } }],
+    }).select('name email roles adminPermissions createdAt').sort({ createdAt: 1 }).lean();
+    return res.json({ administrators, permissionCatalog: ADMIN_PERMISSION_CATALOG });
+  } catch (error) {
+    console.error('Admin access list error:', error);
+    return res.status(500).json({ error: 'Unable to load administrator access' });
+  }
+});
+
+router.patch('/administrators/:adminId/permissions', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.adminId)) return res.status(400).json({ error: 'Invalid administrator ID' });
+  const requested = req.body?.permissions;
+  if (!Array.isArray(requested) || requested.length > ADMIN_PERMISSION_CATALOG.length
+    || requested.some((permission) => !ADMIN_PERMISSION_CATALOG.includes(permission))
+    || new Set(requested).size !== requested.length) {
+    return res.status(400).json({ error: 'Permissions must be a unique list of supported administrator permissions' });
+  }
+  const session = await mongoose.startSession();
+  try {
+    let administrator;
+    await session.withTransaction(async () => {
+      administrator = await User.findById(req.params.adminId).session(session);
+      if (!administrator) { const error = new Error('Administrator account not found'); error.statusCode = 404; throw error; }
+      if (administrator.roles.includes('Admin')) { const error = new Error('Full administrators do not need delegated permissions'); error.statusCode = 409; throw error; }
+      administrator.adminPermissions = requested;
+      const roles = new Set(administrator.roles || []);
+      if (requested.length) roles.add('Staff');
+      else roles.delete('Staff');
+      administrator.roles = [...roles];
+      await administrator.save({ session });
+      await recordAdminAudit({
+        actor: req.user, action: 'ADMIN_PERMISSIONS_UPDATED', entityType: 'security',
+        entityId: administrator._id, details: { permissions: requested },
+        outcome: 'SUCCEEDED', session,
+      });
+    });
+    return res.json({ administrator: {
+      id: administrator._id, name: administrator.name, email: administrator.email,
+      roles: administrator.roles, adminPermissions: administrator.adminPermissions,
+    } });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ error: error.statusCode ? error.message : 'Unable to update administrator permissions' });
+  } finally {
+    await session.endSession();
+  }
+});
 
 router.get('/audit-logs', async (req, res) => {
   try {
