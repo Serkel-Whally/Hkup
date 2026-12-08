@@ -139,7 +139,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   useEffect(() => {
     const saved = localStorage.getItem("cellulite-admin-token");
     if (saved) verifySession(saved).catch((e) => setError(e.message));
-  }, []);
+  }, [verifySession]);
 
   useEffect(() => {
     if (!token || !user) return;
