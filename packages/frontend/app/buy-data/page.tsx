@@ -45,7 +45,7 @@ export default function BuyDataPage() {
       setCatalogLoading(true);
       setCatalogError("");
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+        const apiUrl = "/backend";
         const response = await fetch(`${apiUrl}/api/bundles`);
         if (!response.ok) throw new Error("Unable to load bundles");
         const bundles = await response.json() as Array<{
