@@ -63,7 +63,8 @@ async function start() {
   app.use('/api/auth/register', createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many registration attempts. Try again later.' }));
   app.use('/api/auth/forgot-password', createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many password recovery requests. Try again later.' }));
   app.use('/api/auth/reset-password', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many password reset attempts. Try again later.' }));
-  app.use('/api/payments', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 40, message: 'Too many payment requests. Please wait before trying again.' }));
+  app.use('/api/payments/paystack/initialize', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many payment initialization requests. Please wait before trying again.' }));
+  app.use('/api/payments/paystack/verify', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30, message: 'Too many payment verification requests. Please wait before trying again.' }));
   // Mount signed webhook routes before JSON parsing to preserve the raw request body.
   app.use('/api/payments', paymentsRoutes);
   app.use(express.json({ limit: '100kb' }));
