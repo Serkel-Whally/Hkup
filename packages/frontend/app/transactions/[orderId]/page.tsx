@@ -49,7 +49,7 @@ export default function TransactionDetailsPage() {
 
     const loadOrder = async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+        const apiUrl = "/backend";
         const response = await fetch(
           `${apiUrl}/api/orders/${encodeURIComponent(params.orderId)}`,
           { headers: authHeaders() }
