@@ -514,7 +514,9 @@ router.post('/wallet-adjustments', requireAdminPermission('finance:wallet:adjust
       || reason.length < 8 || reason.length > 500) {
       return res.status(400).json({ error: 'A valid customer, CREDIT/DEBIT direction and reason of 8–500 characters are required' });
     }
-    const amountPesewas = toAdjustmentPesewas(req.body?.amount);
+    let amountPesewas;
+    try { amountPesewas = toAdjustmentPesewas(req.body?.amount); }
+    catch (error) { return res.status(400).json({ error: error.message }); }
     let adjustment;
     await session.withTransaction(async () => {
       const customer = await User.findById(customerId).session(session);
@@ -544,6 +546,7 @@ router.post('/wallet-adjustments', requireAdminPermission('finance:wallet:adjust
 });
 
 router.post('/wallet-adjustments/:adjustmentId/approve', requireAdminPermission('finance:wallet:adjust:approve'), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.adjustmentId)) return res.status(400).json({ error: 'Invalid wallet adjustment ID' });
   const session = await mongoose.startSession();
   try {
     let adjustment;
@@ -596,6 +599,7 @@ router.post('/wallet-adjustments/:adjustmentId/approve', requireAdminPermission(
 });
 
 router.post('/wallet-adjustments/:adjustmentId/reject', requireAdminPermission('finance:wallet:adjust:approve'), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.adjustmentId)) return res.status(400).json({ error: 'Invalid wallet adjustment ID' });
   const session = await mongoose.startSession();
   try {
     const reason = String(req.body?.reason || '').trim();
