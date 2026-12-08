@@ -17,7 +17,7 @@ type MobileBottomNavigationProps = {
 
 export default function MobileBottomNavigation({ activePath }: MobileBottomNavigationProps) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-6px_20px_rgba(15,23,42,0.04)] backdrop-blur md:hidden" aria-label="Mobile navigation">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-6px_20px_rgba(15,23,42,0.04)] backdrop-blur lg:hidden" aria-label="Mobile navigation">
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {items.map(({ label, href, icon: Icon }) => {
           const active = activePath === href;
