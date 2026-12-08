@@ -57,7 +57,7 @@ async function createRefund({ transaction, amount, currency = 'GHS', reference, 
 }
 
 async function fetchRefund(refundId) {
-  if (!/^\\d+$/.test(String(refundId || ''))) throw new Error('A valid Paystack refund ID is required');
+  if (!/^\d+$/.test(String(refundId || ''))) throw new Error('A valid Paystack refund ID is required');
   const response = await axios.get(`${PAYSTACK_REFUND_URL}/${encodeURIComponent(refundId)}`, {
     headers: { Authorization: `Bearer ${getSecretKey()}` },
     timeout: 15000,
