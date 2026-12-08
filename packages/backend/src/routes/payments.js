@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { initializeTransaction, verifyTransaction } = require('../services/paystack');
 const Order = require('../models/Order');
 const WalletTransaction = require('../models/WalletTransaction');
+const { ensurePaymentRecord, settlePayment } = require('../services/payments');
 const { settleWalletFunding } = require('../services/wallet');
 const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
 const { submitPaidOrder } = require('../services/fulfillment');
@@ -135,6 +136,11 @@ router.post('/paystack/initialize', express.json(), requireAuth, async (req, res
     }
 
     const channels = order.paymentMethod === 'Mobile Money' ? ['mobile_money'] : ['card'];
+    await ensurePaymentRecord({
+      reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
+      orderId: order.orderId, amount: order.amount, currency: order.currency,
+      provider: 'Paystack', channel: order.paymentMethod,
+    });
     const data = await initializeTransaction({
       email: req.user.email,
       amount: order.amount,
@@ -162,6 +168,11 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
     if (!reference) return res.status(400).json({ error: 'reference required' });
     const order = await Order.findOne({ orderId: reference, userId: req.user._id });
     if (!order) return res.status(404).json({ error: 'Order not found' });
+    await ensurePaymentRecord({
+      reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
+      orderId: order.orderId, amount: order.amount, currency: order.currency,
+      provider: 'Paystack', channel: order.paymentMethod,
+    });
     if (order.paymentStatus === 'PAID') return res.json({ ok: true, order });
     if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
       return res.status(409).json({ error: 'Order is no longer awaiting payment' });
@@ -178,6 +189,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
           { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
           { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment was not successful' } }
         );
+        await settlePayment(reference, verification);
         await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
       }
       return res.status(400).json({ error: 'Payment has not been confirmed as successful' });
@@ -192,6 +204,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
         { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
         { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment amount or currency mismatch' } }
       );
+      await settlePayment(reference, verification);
       await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment could not be confirmed', 'We could not confirm the payment details. Please contact support before trying again.', 'amber');
       return res.status(400).json({ error: 'Payment amount or currency mismatch' });
     }
@@ -205,6 +218,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
         providerPaymentId: verification.id ? String(verification.id) : reference,
       } }
     );
+    await settlePayment(reference, verification);
     let updatedOrder = await Order.findOne({ _id: order._id, userId: req.user._id });
     if (!updatedOrder || updatedOrder.paymentStatus !== 'PAID') {
       return res.status(409).json({ error: 'Payment state changed while verification was processing. Refresh your transactions.' });
@@ -250,7 +264,17 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     }
 
     const order = await Order.findOne({ orderId: reference });
-    if (!order || order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
+    if (!order) return res.json({ received: true });
+    await ensurePaymentRecord({
+      reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
+      orderId: order.orderId, amount: order.amount, currency: order.currency,
+      provider: 'Paystack', channel: order.paymentMethod,
+    });
+    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
+      if (order.paymentStatus === 'PAID' && event === 'charge.success' && data.status === 'success'
+        && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency })) {
+        await settlePayment(reference, data, event);
+      }
       return res.json({ received: true });
     }
 
@@ -269,6 +293,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
           providerPaymentId: data.id ? String(data.id) : reference,
         } }
       );
+      await settlePayment(reference, data, event);
       if (updateResult.modifiedCount > 0) {
         await notifyOrder(order.userId, order.orderId, 'payment-confirmed', 'Payment confirmed', 'Your payment was confirmed. Your data order is being prepared.', 'green');
         if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true') {
@@ -287,6 +312,7 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
           failureReason: event === 'charge.success' ? 'Payment amount or currency mismatch' : 'Payment was not successful',
         } }
       );
+      await settlePayment(reference, data, event);
       if (updateResult.modifiedCount > 0) {
         await notifyOrder(order.userId, order.orderId, 'payment-failed', 'Payment not completed', 'Your payment was not completed. You can place a new order and try again.', 'amber');
       }
