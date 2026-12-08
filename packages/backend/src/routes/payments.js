@@ -262,10 +262,11 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
       if (!refund && data.transaction_reference) {
         const candidates = await Refund.find({
           paymentReference: String(data.transaction_reference),
-          status: { $in: ['PROCESSING', 'PENDING', 'NEEDS_ATTENTION', 'UNKNOWN'] },
         }).limit(2);
-        // Some Paystack pending events omit refund_reference. Only use transaction fallback when unambiguous.
-        if (candidates.length === 1) refund = candidates[0];
+        const activeCandidates = candidates.filter((candidate) =>
+          ['PROCESSING', 'PENDING', 'NEEDS_ATTENTION', 'UNKNOWN'].includes(candidate.status));
+        // Some Paystack events omit refund_reference. Never guess if the transaction has multiple refund records.
+        if (candidates.length === 1 && activeCandidates.length === 1) refund = activeCandidates[0];
       }
       if (!refund) return res.json({ received: true });
       await applyProviderRefundStatus(refund._id, data, event);
