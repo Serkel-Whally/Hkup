@@ -2,7 +2,7 @@ const { Schema, model } = require('mongoose');
 
 const refundSchema = new Schema({
   refundReference: { type: String, required: true, unique: true, maxlength: 64, index: true },
-  orderId: { type: String, required: true, unique: true, index: true },
+  orderId: { type: String, required: true, index: true },
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   paymentReference: { type: String, required: true, maxlength: 120, index: true },
   method: { type: String, enum: ['PAYSTACK', 'WALLET'], required: true },
@@ -18,6 +18,7 @@ const refundSchema = new Schema({
   providerResponse: { type: Schema.Types.Mixed, default: null },
   failureReason: { type: String, default: null, maxlength: 500 },
   requestedAt: { type: Date, default: Date.now },
+  createdAt: { type: Date, default: Date.now },
   approvedAt: { type: Date, default: null },
   processedAt: { type: Date, default: null },
   completedAt: { type: Date, default: null },
@@ -31,7 +32,7 @@ const refundSchema = new Schema({
   }],
 }, { versionKey: false });
 
-refundSchema.index({ status: 1, createdAt: -1 });
+refundSchema.index({ status: 1, requestedAt: -1 });
 refundSchema.index({ userId: 1, requestedAt: -1 });
 
 module.exports = model('Refund', refundSchema);
