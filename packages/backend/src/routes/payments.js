@@ -269,7 +269,8 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     const lateSuccessfulWebhook = order.paymentStatus === 'PAID' && event === 'charge.success'
       && data.status === 'success'
       && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
-    if (!awaitingPayment && !lateSuccessfulWebhook) return res.json({ received: true });
+    const retryFailedWebhook = order.paymentStatus === 'FAILED' && event === 'charge.failed';
+    if (!awaitingPayment && !lateSuccessfulWebhook && !retryFailedWebhook) return res.json({ received: true });
     await ensurePaymentRecord({
       reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
       orderId: order.orderId, amount: order.amount, currency: order.currency,
