@@ -63,13 +63,14 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 | Profile / Settings | ✅ Complete | Profile overview is separate; account details are editable under Settings → Account |
 | Transactions | ✅ Complete | Loads the signed-in customer's orders from the backend |
 | Transaction Details | ✅ Complete | Shows an owned order and its payment/delivery status |
-| Wallet | ✅ Complete | Shows settled funding balance and activity; wallet spending remains Phase 3 |
+| Wallet | 🔄 Partial | Spendable balance, funding history, purchase ledger and wallet checkout are implemented; admin adjustments/refunds remain |
 
 ### What's Left
 - [x] Move personal-information editing into Settings → Account
 - [ ] Complete remaining account preference actions
 - [ ] Validate Paystack funding and order flows with configured provider credentials and deployed webhook
-- [ ] Add wallet debit/refund ledger operations as part of Phase 3
+- [x] Add atomic wallet purchase debits and a transaction ledger
+- [ ] Add refund credits and controlled admin adjustments
 
 ---
 
@@ -82,7 +83,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Network management (structure ready)
 - [x] Order creation, ownership, idempotency and customer history; advanced lifecycle verification remains
 - [x] Paystack initialization, verification, signed webhook, and structured Payment records
-- [~] Wallet funding history exists; purchase debits, refund credits and atomic balance ledger remain
+- [x] Wallet funding credits and purchase debits use an integer-pesewa account balance and idempotent ledger entries; refunds/admin adjustments remain
 - [x] Payment verification (Paystack webhook processing)
 - [~] Data Mines and Techlink integration foundations exist; live credentials and delivery tests remain
 - [~] Payment-to-fulfillment workflow and provider callbacks exist; full live end-to-end verification remains
@@ -92,7 +93,8 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - ✅ `/api/orders` — Create orders and serve authenticated history/details
 - ✅ `/api/auth` — Registration, login, logout
 - ✅ `/api/payments/paystack/webhook` — Verifies Paystack signatures and settles matching order or wallet funding
-- 🔄 `/api/wallets` — Authenticated balance, funding initialization, and verified funding history; debit/refund entries remain
+- ✅ `/api/wallets` — Authenticated spendable balance, funding initialization/verification, ledger history and atomic wallet-funded data purchases
+- 🔄 `WalletAccount` + `WalletLedger` — Integer pesewa balances, idempotent entries, transactional updates and one-time migration of historical completed funding
 - ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
 - 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
 
@@ -130,8 +132,9 @@ Customer notified
 - `Plan` ✅ (exists)
 - `Order` (partial)
 - `User` ✅ (exists)
-- `Wallet` (balance is currently derived from completed ledger entries; no separate wallet document)
-- `WalletTransaction` (funding entries implemented; debit/refund entries remain)
+- `WalletAccount` ✅ (per-customer spendable balance stored as integer pesewas)
+- `WalletLedger` 🔄 (funding credits and purchase debits; refund credits/admin adjustments remain)
+- `WalletTransaction` (Paystack funding attempts and verification history)
 - `Payment` ✅ (structured records for new order payments and wallet funding)
 - `Receipt` (needs creation)
 - `Provider` (needs creation)
@@ -446,8 +449,9 @@ yarn dev
 4. ✅ Wallet page — Shows backend balance and funding activity
 5. ✅ Wallet funding flow — Initializes and verifies Paystack funding server-side
 6. ❌ Complete order lifecycle and model for provider processing
-7. 🔄 Extend wallet ledger with purchase debits and refunds
-8. 🔄 Validate Paystack end-to-end with production credentials and webhook configuration
+7. ✅ Add wallet-funded checkout, atomic purchase debits and ledger history
+8. 🔄 Implement refund credits and admin wallet management
+9. 🔄 Validate Paystack end-to-end with configured credentials and webhook configuration
 
 ### Medium Priority (Phase 4)
 1. Build admin dashboard shell
