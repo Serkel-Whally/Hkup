@@ -63,7 +63,7 @@ export default function NavigationDrawer({ open, activePath, onClose }: Navigati
   if (!open) return null;
 
   return (
-    <div className="md:hidden fixed inset-0 z-40" aria-hidden={!open}>
+    <div className="lg:hidden fixed inset-0 z-40" aria-hidden={!open}>
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div ref={drawerRef} className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-lg p-4 overflow-auto" role="dialog" aria-modal="true" aria-label="Main navigation">
         <div className="flex items-center justify-between">
