@@ -62,7 +62,7 @@ export function login(body: { email: string; password: string }) {
 
 export function register(body: { name: string; email: string; phone: string; password: string }) {
   return requestAuth("register", body).then((result) => {
-    if (result.token) saveAuthSession({ user: result.user, token: result.token });
+    saveAuthSession({ user: result.user, token: "cookie-session" });
     return result;
   });
 }
