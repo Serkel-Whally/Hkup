@@ -48,9 +48,13 @@ function escapeRegex(value) {
 
 router.get('/administrators', async (_req, res) => {
   try {
-    const administrators = await User.find({
-      $or: [{ roles: 'Admin' }, { adminPermissions: { $in: ADMIN_PERMISSION_CATALOG } }],
-    }).select('name email roles adminPermissions createdAt').sort({ createdAt: 1 }).lean();
+    const filter = { roles: 'User' };
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const query = escapeRegex(req.query.q.trim().slice(0, 80));
+      filter.$or = [{ name: { $regex: query, $options: 'i' } }, { email: { $regex: query, $options: 'i' } }];
+    }
+    const administrators = await User.find(filter)
+      .select('name email roles adminPermissions createdAt').sort({ createdAt: -1 }).limit(100).lean();
     return res.json({ administrators, permissionCatalog: ADMIN_PERMISSION_CATALOG });
   } catch (error) {
     console.error('Admin access list error:', error);
