@@ -93,9 +93,16 @@ async function creditWalletFunding(funding) {
 }
 
 async function syncCompletedFundingForUser(userId) {
+  const account = await WalletAccount.findOne({ userId }).lean();
+  if (account?.fundingMigrationCompletedAt) return;
   const completed = await WalletTransaction.find({ userId, status: 'COMPLETED' })
     .sort({ createdAt: 1 }).lean();
   for (const funding of completed) await creditWalletFunding(funding);
+  await WalletAccount.updateOne(
+    { userId },
+    { $set: { fundingMigrationCompletedAt: new Date(), updatedAt: new Date() }, $setOnInsert: { currency: 'GHS' } },
+    { upsert: true, setDefaultsOnInsert: true },
+  );
 }
 
 module.exports = { toPesewas, fromPesewas, applyWalletEntry, creditWalletFunding, syncCompletedFundingForUser };
