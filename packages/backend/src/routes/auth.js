@@ -71,7 +71,6 @@ router.post('/login', async (req, res) => {
     setSessionCookie(res, req, token);
     return res.json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
-      token,
     });
   } catch (err) {
     console.error('Login error:', err);
