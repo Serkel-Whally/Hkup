@@ -12,6 +12,7 @@ const miscRoutes = require('./routes/misc');
 const paymentsRoutes = require('./routes/payments');
 const walletsRoutes = require('./routes/wallets');
 const adminRoutes = require('./routes/admin');
+const adminFinanceRoutes = require('./routes/adminFinance').router;
 const notificationsRoutes = require('./routes/notifications');
 const supportRoutes = require('./routes/support');
 
@@ -48,6 +49,8 @@ async function start() {
   app.use('/api/orders', ordersRoutes);
   app.use('/api/notifications', notificationsRoutes);
   app.use('/api/support', supportRoutes);
+  // Finance routes must precede the Admin-only router so delegated finance permissions can be evaluated.
+  app.use('/api/admin/finance', adminFinanceRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api', miscRoutes);
   app.use('/api/wallets', walletsRoutes);
