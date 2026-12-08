@@ -490,22 +490,6 @@ router.get('/wallet-adjustments/customers', requireAdminPermission('finance:wall
   }
 });
 
-router.get('/wallet-adjustments', requireAdminPermission('finance:read'), async (req, res) => {');
-      filter.$or = [
-        { name: { $regex: safe, $options: 'i' } },
-        { email: { $regex: safe, $options: 'i' } },
-        { phone: { $regex: safe, $options: 'i' } },
-      ];
-    }
-    const customers = await User.find(filter).select('name email phone roles createdAt')
-      .sort({ createdAt: -1 }).limit(100).lean();
-    return res.json({ customers });
-  } catch (error) {
-    console.error('Wallet adjustment customer lookup error:', error);
-    return res.status(500).json({ error: 'Unable to search customer accounts' });
-  }
-});
-
 router.get('/wallet-adjustments', requireAdminPermission('finance:read'), async (req, res) => {
   try {
     const status = String(req.query.status || '').toUpperCase();
