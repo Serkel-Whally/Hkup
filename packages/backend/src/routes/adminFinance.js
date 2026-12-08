@@ -244,11 +244,12 @@ router.post('/refunds/:refundId/reject', requireAdminPermission('finance:refund:
 
 router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund:process'), async (req, res) => {
   let refund;
+  let originalPayment = null;
   const session = await mongoose.startSession();
   try {
     const initialRefund = await Refund.findById(req.params.refundId);
     if (initialRefund?.method === 'PAYSTACK') {
-      const originalPayment = await Payment.findOne({ reference: initialRefund.paymentReference, status: 'SUCCESS' });
+      originalPayment = await Payment.findOne({ reference: initialRefund.paymentReference, status: 'SUCCESS' });
       if (!originalPayment) return res.status(409).json({ error: 'The original successful payment record is unavailable. Refund was not submitted.' });
     }
     await session.withTransaction(async () => {
@@ -299,11 +300,10 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
 
     if (refund.method === 'WALLET') return res.json({ refund, message: 'Refund credited to the customer wallet.' });
 
-    const payment = await Payment.findOne({ reference: refund.paymentReference, status: 'SUCCESS' });
-    if (!payment) return res.status(409).json({ error: 'The original successful payment record is unavailable. Refund was not submitted.' });
+    if (!originalPayment) return res.status(409).json({ error: 'The original successful payment record is unavailable. Refund was not submitted.' });
     try {
       const providerRefund = await createRefund({
-        transaction: payment.providerPaymentId || payment.reference,
+        transaction: originalPayment.providerPaymentId || originalPayment.reference,
         amount: refund.amountPesewas,
         currency: refund.currency,
         reference: refund.refundReference,
