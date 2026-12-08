@@ -129,7 +129,7 @@ router.post('/refunds', requireAdminPermission('finance:refund:request'), async 
       if (order.paymentStatus !== 'PAID' || !['PAID', 'PROCESSING', 'COMPLETED', 'FAILED'].includes(order.orderStatus)) {
         const error = new Error('Only paid orders can be refunded'); error.statusCode = 409; throw error;
       }
-      const alreadyRefunded = toPesewas(order.refundedAmount || 0);
+      const alreadyRefunded = Math.round(Number(order.refundedAmount || 0) * 100);
       const remaining = toPesewas(order.amount) - alreadyRefunded;
       if (amountPesewas > remaining) {
         const error = new Error('Refund amount exceeds the remaining refundable order amount'); error.statusCode = 409; throw error;
@@ -224,6 +224,11 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
   let refund;
   const session = await mongoose.startSession();
   try {
+    const initialRefund = await Refund.findById(req.params.refundId);
+    if (initialRefund?.method === 'PAYSTACK') {
+      const originalPayment = await Payment.findOne({ reference: initialRefund.paymentReference, status: 'SUCCESS' });
+      if (!originalPayment) return res.status(409).json({ error: 'The original successful payment record is unavailable. Refund was not submitted.' });
+    }
     await session.withTransaction(async () => {
       refund = await Refund.findById(req.params.refundId).session(session);
       if (!refund) { const error = new Error('Refund request not found'); error.statusCode = 404; throw error; }
@@ -231,7 +236,7 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
       if (refund.method === 'WALLET') {
         const order = await Order.findOne({ orderId: refund.orderId }).session(session);
         if (!order || order.paymentStatus !== 'PAID') { const error = new Error('The wallet-paid order is no longer refundable'); error.statusCode = 409; throw error; }
-        const currentRefunded = toPesewas(order.refundedAmount || 0);
+        const currentRefunded = Math.round(Number(order.refundedAmount || 0) * 100);
         if (currentRefunded + refund.amountPesewas > toPesewas(order.amount)) { const error = new Error('Refund exceeds the remaining order amount'); error.statusCode = 409; throw error; }
         const account = await WalletAccount.findOneAndUpdate(
           { userId: refund.userId },
