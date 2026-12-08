@@ -374,3 +374,51 @@ button, [role="button"], a[role="button"] {
     display: none !important;
   }
 }
+
+
+/* Desktop and wide-screen layout corrections.
+   These rules are intentionally scoped to desktop breakpoints so the existing
+   mobile layouts remain unchanged. */
+@media (min-width: 1024px) {
+  #main-content {
+    box-sizing: border-box;
+  }
+
+  #main-content > div[class*="max-w-"],
+  #main-content > main[class*="max-w-"] {
+    width: 100%;
+    max-width: 88rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #main-content > div,
+  #main-content > main {
+    min-width: 0;
+  }
+
+  #main-content section,
+  #main-content article,
+  #main-content form,
+  #main-content aside {
+    min-width: 0;
+  }
+
+  #main-content input,
+  #main-content select,
+  #main-content textarea {
+    max-width: 100%;
+  }
+
+  #main-content table {
+    width: 100%;
+    table-layout: auto;
+  }
+}
+
+@media (min-width: 1440px) {
+  #main-content {
+    padding-left: clamp(2.5rem, 3.2vw, 4.5rem);
+    padding-right: clamp(2.5rem, 3.2vw, 4.5rem);
+  }
+}
