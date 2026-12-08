@@ -5,6 +5,7 @@ const cors = require('cors');
 
 const { connect } = require('./db');
 const { getJwtSecret } = require('./middleware/auth');
+const { securityHeaders, createRateLimiter } = require('./middleware/security');
 const authRoutes = require('./routes/auth');
 const bundlesRoutes = require('./routes/bundles');
 const ordersRoutes = require('./routes/orders');
@@ -39,6 +40,9 @@ async function start() {
   await ensureRefundIndexes();
 
   const app = express();
+  // Render terminates TLS at its proxy; trust only the first proxy hop for secure/IP metadata.
+  app.set('trust proxy', 1);
+  app.use(securityHeaders);
   // Render health checks use this endpoint; MongoDB is already connected before the server starts.
   app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 
@@ -54,6 +58,12 @@ async function start() {
     credentials: true,
   }));
   app.use(cookieParser());
+  // In-process limits protect sensitive entry points. Use a shared store before horizontal scaling.
+  app.use('/api/auth/login', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many sign-in attempts. Try again in 15 minutes.' }));
+  app.use('/api/auth/register', createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many registration attempts. Try again later.' }));
+  app.use('/api/auth/forgot-password', createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many password recovery requests. Try again later.' }));
+  app.use('/api/auth/reset-password', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many password reset attempts. Try again later.' }));
+  app.use('/api/payments', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 40, message: 'Too many payment requests. Please wait before trying again.' }));
   // Mount signed webhook routes before JSON parsing to preserve the raw request body.
   app.use('/api/payments', paymentsRoutes);
   app.use(express.json({ limit: '100kb' }));
