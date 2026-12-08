@@ -324,9 +324,11 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
         await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED');
         await recordAdminAudit({ actor: req.user, action: 'PAYSTACK_REFUND_REJECTED_BY_PROVIDER', entityType: 'refund', entityId: refund.refundReference, details: { message: String(providerError.message || 'Provider error').slice(0, 300) }, outcome: 'FAILED' });
       }
+      const latestRefund = await Refund.findById(refund._id).lean();
       return res.status(ambiguous ? 202 : 502).json({
         error: ambiguous ? 'Refund submission outcome is uncertain. Do not submit again; reconcile the existing request.' : 'Paystack rejected the refund request.',
-        status,
+        status: latestRefund?.status || status,
+        refund: latestRefund,
       });
     }
   } catch (error) {
@@ -356,4 +358,4 @@ router.post('/refunds/:refundId/reconcile', requireAdminPermission('finance:refu
   }
 });
 
-module.exports = { router, applyProviderRefundStatus };
+module.exports = { router, applyProviderRefundStatus, mapPaystackStatus, toPesewas };
