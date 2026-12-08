@@ -13,10 +13,22 @@ type WalletEntry = {
   createdAt: string;
 };
 
+type WalletLedgerEntry = {
+  reference: string;
+  type: "FUNDING" | "PURCHASE" | "REFUND" | "ADJUSTMENT";
+  direction: "CREDIT" | "DEBIT";
+  amount: number;
+  balanceAfter: number;
+  description?: string | null;
+  orderId?: string | null;
+  createdAt: string;
+};
+
 export default function WalletPage() {
   const router = useRouter();
   const [balance, setBalance] = useState<number | null>(null);
   const [transactions, setTransactions] = useState<WalletEntry[]>([]);
+  const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(true);
   const [funding, setFunding] = useState(false);
@@ -36,6 +48,7 @@ export default function WalletPage() {
       if (!response.ok) throw new Error(data.error || "Unable to load wallet");
       setBalance(Number(data.balance));
       setTransactions(data.transactions || []);
+      setLedger(data.ledger || []);
       setError("");
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load wallet");
@@ -120,11 +133,11 @@ export default function WalletPage() {
 
         <section className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
           <div className="rounded-2xl bg-gradient-to-br from-sky-700 to-cyan-500 p-6 text-white shadow-sm sm:p-8">
-            <div className="flex items-center gap-2 text-sm text-white/85"><WalletCards size={18} /> Total verified funding</div>
+            <div className="flex items-center gap-2 text-sm text-white/85"><WalletCards size={18} /> Available wallet balance</div>
             <p className="mt-4 text-3xl font-bold tracking-tight">
               {loading ? "Loading..." : balance === null ? "Unavailable" : `GH₵ ${balance.toFixed(2)}`}
             </p>
-            <p className="mt-2 text-sm text-white/80">Wallet spending is not enabled yet. This figure shows completed funding only.</p>
+            <p className="mt-2 text-sm text-white/80">Your spendable balance after verified funding and completed purchases.</p>
           </div>
 
           <form onSubmit={handleFunding} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -159,23 +172,33 @@ export default function WalletPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4">
             <h2 className="font-semibold text-slate-900">Wallet activity</h2>
-            <p className="mt-1 text-sm text-slate-500">Recent funding activity and its verification status.</p>
+            <p className="mt-1 text-sm text-slate-500">Your wallet credits, data purchases and recent funding attempts.</p>
           </div>
           {loading ? (
             <p className="py-8 text-center text-sm text-slate-500" role="status">Loading wallet activity...</p>
-          ) : transactions.length ? (
+          ) : ledger.length || transactions.length ? (
             <ul className="divide-y divide-slate-100">
-              {transactions.map((transaction) => (
-                <li key={transaction.reference} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-1">
+              {ledger.map((entry) => (
+                <li key={entry.reference} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1 last:pb-1">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">Wallet funding</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{entry.description || (entry.type === "PURCHASE" ? "Data bundle purchase" : entry.type === "FUNDING" ? "Wallet funding" : entry.type)}</p>
+                    <p className="mt-1 text-xs text-slate-500">{entry.orderId || entry.reference} · {new Intl.DateTimeFormat("en-GH", { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.createdAt))}</p>
+                    <p className="mt-1 text-xs text-slate-400">Balance after: GH₵ {Number(entry.balanceAfter).toFixed(2)}</p>
+                  </div>
+                  <p className={`text-sm font-semibold ${entry.direction === "CREDIT" ? "text-emerald-700" : "text-slate-900"}`}>
+                    {entry.direction === "CREDIT" ? "+" : "−"}GH₵ {Number(entry.amount).toFixed(2)}
+                  </p>
+                </li>
+              ))}
+              {transactions.filter((transaction) => transaction.status !== "COMPLETED").map((transaction) => (
+                <li key={transaction.reference} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">Wallet funding attempt</p>
                     <p className="mt-1 text-xs text-slate-500">{transaction.reference} · {new Intl.DateTimeFormat("en-GH", { dateStyle: "medium", timeStyle: "short" }).format(new Date(transaction.createdAt))}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-semibold text-slate-900">GH₵ {Number(transaction.amount).toFixed(2)}</p>
-                    <p className={`mt-1 text-xs font-semibold ${transaction.status === "COMPLETED" ? "text-emerald-700" : transaction.status === "FAILED" ? "text-rose-700" : "text-amber-700"}`}>
-                      {transaction.status}
-                    </p>
+                    <p className={`mt-1 text-xs font-semibold ${transaction.status === "FAILED" ? "text-rose-700" : "text-amber-700"}`}>{transaction.status}</p>
                   </div>
                 </li>
               ))}
