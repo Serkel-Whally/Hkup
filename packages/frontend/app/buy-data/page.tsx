@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import Image from "next/image";
 import { DashboardShell } from "@/app/components/dashboard-shell";
+import { getAuthSession } from "@/app/lib/auth";
 import { CheckoutPage } from "@/app/checkout/checkout-form";
 
 const NETWORKS = [
@@ -20,6 +21,7 @@ type BundleData = Record<string, Record<string, Bundle[]>>;
 
 export default function BuyDataPage() {
   const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [selectedNetwork, setSelectedNetwork] = useState<string>("mtn");
   const [selectedPlan, setSelectedPlan] = useState<string>("Data Bundles");
   const [selectedBundle, setSelectedBundle] = useState<string | null>(null);
@@ -33,6 +35,10 @@ export default function BuyDataPage() {
     validity: string;
     price: string;
   } | null>(null);
+
+  useEffect(() => {
+    setIsAuthenticated(Boolean(getAuthSession()?.token));
+  }, []);
 
   useEffect(() => {
     const loadBundles = async () => {
@@ -126,6 +132,11 @@ export default function BuyDataPage() {
   const handleBundleSelect = (bundleId: string) => {
     const bundle = currentBundles.find((b) => b.id === bundleId);
     if (bundle) {
+      if (!isAuthenticated) {
+        const next = `/checkout?network=${selectedNetwork}&bundle=${encodeURIComponent(bundleId)}&size=${encodeURIComponent(bundle.size)}&validity=${encodeURIComponent(bundle.validity)}&price=${encodeURIComponent(bundle.price)}`;
+        router.push(`/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
       setSelectedBundle(bundleId);
       if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
         setCheckoutDetails({
@@ -145,7 +156,7 @@ export default function BuyDataPage() {
   };
 
   return (
-    <DashboardShell active="/buy-data">
+    <DashboardShell active="/buy-data" publicMode={!isAuthenticated}>
       <main className="mx-auto max-w-7xl space-y-10 bg-white px-4 py-6 sm:px-6 md:px-10 md:py-8">
         <section>
           <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-6">Select Network</h2>
