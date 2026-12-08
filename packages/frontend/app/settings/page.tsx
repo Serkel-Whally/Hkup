@@ -42,7 +42,7 @@ export default function SettingsPage() {
     setFeedback(null);
     setSaving(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const apiUrl = "/backend";
       const response = await fetch(apiUrl + "/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
