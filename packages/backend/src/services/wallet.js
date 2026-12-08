@@ -1,6 +1,7 @@
 const WalletTransaction = require('../models/WalletTransaction');
 const { ensurePaymentRecord, settlePayment } = require('./payments');
 const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
+const { creditWalletFunding } = require('./walletLedger');
 
 function getWalletSettlement(funding, payment, reference, event) {
   if (!payment || String(payment.reference || '') !== reference) {
@@ -44,7 +45,10 @@ async function settleWalletFunding(reference, payment, event) {
     const matchesExistingOutcome = funding.status === 'COMPLETED'
       ? update.status === 'COMPLETED'
       : funding.status === 'FAILED' && update.status === 'FAILED';
-    if (matchesExistingOutcome) await settlePayment(reference, payment, event);
+    if (matchesExistingOutcome) {
+      if (funding.status === 'COMPLETED') await creditWalletFunding(funding);
+      await settlePayment(reference, payment, event);
+    }
     return funding;
   }
 
@@ -55,6 +59,7 @@ async function settleWalletFunding(reference, payment, event) {
   );
 
   const finalFunding = settled || await WalletTransaction.findOne({ reference });
+  if (finalFunding?.status === 'COMPLETED') await creditWalletFunding(finalFunding);
   await settlePayment(reference, payment, event);
   return finalFunding;
 }
