@@ -80,14 +80,8 @@ export default function LandingPage() {
 
       <footer className="bg-[#0b1d32] text-white">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-10">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-3" aria-label="CelluLite Data">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#0b8cdb] to-[#075da8] text-xl font-black text-white">C</span>
-              <span className="text-lg font-black tracking-[-.04em] sm:text-xl">CelluLite <span className="text-cyan-300">Data</span></span>
-            </div>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
-          </div>
-          <p className="shrink-0 text-xs text-slate-400">© {new Date().getFullYear()} CelluLite Data. All rights reserved.</p>
+          <p className="max-w-xl text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
+          <p className="shrink-0 text-xs text-slate-400">© {new Date().getFullYear()}. All rights reserved.</p>
         </div>
       </footer>
     </main>
