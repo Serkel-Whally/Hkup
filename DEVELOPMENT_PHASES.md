@@ -22,7 +22,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Database schema (MongoDB with Mongoose)
 - [x] User models and profiles
 - [x] Admin authentication foundation (admin-only login and provisioning)
-- [x] Permission-scoped finance API guards (`finance:read`, refund request, approval and processing permissions); permission assignment UI remains
+- [x] Permission-scoped finance API guards and audited staff permission assignment (`finance:read`, refund request, approval and processing)
 
 ### Deliverables
 - Working authentication system
@@ -32,7 +32,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - Basic user profile schema
 
 ### Current Status
-🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; permission-scoped finance guards now exist; permission assignment and final production configuration remain incomplete.
+🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; permission-scoped finance guards and administrator-controlled staff permission assignment now exist; final production configuration remains incomplete.
 
 ---
 
@@ -99,6 +99,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
 - 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
 - 🔄 `/api/admin/finance/refunds` — Permission-scoped refund requests, separate-admin approval, Paystack submission, signed status webhooks and reconciliation; live provider workflow remains unverified
+- 🔄 `/api/admin/administrators/:id/permissions` — Audited delegated finance permission assignment; full Admin role retains unrestricted access
 
 ### Order Processing Workflow (From plan.md section 50)
 
@@ -160,6 +161,8 @@ Customer notified
 - [ ] Audited wallet adjustments (still disabled pending a dedicated adjustment request/approval workflow)
 - [x] Refund request and separate-administrator approval workflow
 - [x] Paystack refund submission, signed status webhooks and provider reconciliation endpoints
+- [x] Delegated finance staff permissions and Staff access administration page
+- [x] Financial reporting includes successful partial/full refund records and legacy full refunds
 - [~] Wallet order refunds are credited to the wallet ledger; live Paystack refund settlement and webhook configuration remain unverified
 - [x] Support ticket management (inbox, replies and status changes)
 
