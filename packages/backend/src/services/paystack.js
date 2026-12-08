@@ -2,6 +2,7 @@ const axios = require('axios');
 
 const PAYSTACK_INIT_URL = 'https://api.paystack.co/transaction/initialize';
 const PAYSTACK_VERIFY_URL = 'https://api.paystack.co/transaction/verify';
+const PAYSTACK_REFUND_URL = 'https://api.paystack.co/refund';
 
 function getSecretKey() {
   const key = process.env.PAYSTACK_SECRET_KEY;
@@ -39,4 +40,29 @@ async function verifyTransaction(reference) {
   return res.data && res.data.status ? res.data.data : null;
 }
 
-module.exports = { initializeTransaction, verifyTransaction };
+async function createRefund({ transaction, amount, currency = 'GHS', reference, customer_note, merchant_note }) {
+  if (!transaction || typeof transaction !== 'string') throw new Error('A Paystack transaction reference is required');
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Refund amount must be a positive integer in pesewas');
+  if (!/^[a-zA-Z0-9_-]{8,64}$/.test(reference || '')) throw new Error('A valid refund reference is required');
+  const response = await axios.post(PAYSTACK_REFUND_URL, {
+    transaction, amount, currency, reference,
+    customer_note: String(customer_note || '').slice(0, 120),
+    merchant_note: String(merchant_note || '').slice(0, 240),
+  }, {
+    headers: { Authorization: `Bearer ${getSecretKey()}`, 'Content-Type': 'application/json' },
+    timeout: 15000,
+  });
+  if (response.data?.status && response.data?.data) return response.data.data;
+  throw new Error('Paystack did not accept the refund request');
+}
+
+async function fetchRefund(refundId) {
+  if (!/^\\d+$/.test(String(refundId || ''))) throw new Error('A valid Paystack refund ID is required');
+  const response = await axios.get(`${PAYSTACK_REFUND_URL}/${encodeURIComponent(refundId)}`, {
+    headers: { Authorization: `Bearer ${getSecretKey()}` },
+    timeout: 15000,
+  });
+  return response.data?.status ? response.data.data : null;
+}
+
+module.exports = { initializeTransaction, verifyTransaction, createRefund, fetchRefund };
