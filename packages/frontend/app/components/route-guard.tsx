@@ -4,19 +4,10 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
 
-const PUBLIC_PATHS = new Set([
-  "/", "/about", "/privacy", "/terms", "/buy-data", "/support",
-  "/login", "/signup", "/forgot-password", "/reset-password",
-]);
-
 const PROTECTED_ROOTS = [
   "/dashboard", "/checkout", "/payment", "/transactions",
   "/wallet", "/profile", "/settings", "/notifications",
 ];
-
-function isPublicPath(pathname: string) {
-  return PUBLIC_PATHS.has(pathname);
-}
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_ROOTS.some((root) => pathname === root || pathname.startsWith(root + "/"));
