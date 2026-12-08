@@ -1,9 +1,22 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Headset } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { FooterLinks } from "./footer-links";
 
 export function InfoPage({ title, children }: { title: string; children: React.ReactNode }) {
+  const router = useRouter();
+  function goBack() {
+    const previous = document.referrer;
+    if (previous) {
+      try {
+        if (new URL(previous).origin === window.location.origin) { router.back(); return; }
+      } catch { /* Fall back to the public landing page. */ }
+    }
+    router.push("/");
+  }
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-[#142238]">
       <header className="border-b border-slate-200 bg-white">
@@ -13,7 +26,7 @@ export function InfoPage({ title, children }: { title: string; children: React.R
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 md:py-12">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 hover:text-sky-900"><ArrowLeft size={16} /> Back to home</Link>
+        <button type="button" onClick={goBack} className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 hover:text-sky-900"><ArrowLeft size={16} /> Go back</button>
         <div className="mt-7 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
           <article className="min-w-0 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
             <div className="bg-[#102b49] px-6 py-8 text-white sm:px-9 sm:py-10"><p className="text-xs font-extrabold uppercase tracking-[.18em] text-cyan-200">CelluLite Data / Information</p><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{title}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Information to help you use the service and understand your account and orders.</p></div>
