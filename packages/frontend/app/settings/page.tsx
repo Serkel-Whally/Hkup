@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme } from "@/app/providers";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
@@ -18,6 +19,7 @@ const themeOptions = [
 type AccountUser = { name: string; email: string; phone: string };
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [user, setUser] = useState<AccountUser>({ name: "Customer", email: "", phone: "" });
   const [draft, setDraft] = useState({ name: "Customer", phone: "" });
@@ -72,7 +74,7 @@ export default function SettingsPage() {
     <DashboardShell active="/settings">
       <div className="mx-auto max-w-5xl space-y-7 pb-8">
         <div>
-          <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 transition hover:text-sky-900"><ArrowLeft size={16} /> Back to profile</Link>
+          <button type="button" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/profile"); }} className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 transition hover:text-sky-900"><ArrowLeft size={16} /> Go back</button>
           <p className="mt-6 text-xs font-extrabold uppercase tracking-[.16em] text-sky-600">Personalise your experience</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Settings</h1>
           <p className="mt-1 text-sm text-slate-500">Manage how CelluLite Data looks and find the tools for your account.</p>
