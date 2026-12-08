@@ -80,11 +80,11 @@ export default function LandingPage() {
 
       <footer className="bg-[#0b1d32] text-white">
         <div className="mx-auto max-w-[1280px] px-5 pb-7 pt-10 sm:px-8 sm:pt-12">
-          <div className="grid grid-cols-2 items-start gap-x-8 gap-y-9 border-b border-white/10 pb-9 sm:gap-x-10 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:gap-12">
-            <div className="col-span-2 min-w-0 lg:col-span-1">
+          <div className="grid grid-cols-3 items-start gap-x-3 gap-y-8 border-b border-white/10 pb-8 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr] lg:gap-12">
+            <div className="col-span-3 min-w-0 sm:col-span-1">
               <Link href="/" className="inline-flex items-center gap-3" aria-label="CelluLite Data home">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#0b8cdb] to-[#075da8] text-xl font-black text-white">C</span>
-                <span className="text-xl font-black tracking-[-.04em]">CelluLite <span className="text-cyan-300">Data</span></span>
+                <span className="text-lg font-black tracking-[-.04em] sm:text-xl">CelluLite <span className="text-cyan-300">Data</span></span>
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
               <Link href="/buy-data" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 transition hover:text-white">
@@ -93,8 +93,8 @@ export default function LandingPage() {
             </div>
 
             <div className="min-w-0">
-              <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Product</p>
-              <nav className="flex flex-col gap-3 text-sm font-medium text-slate-300" aria-label="Product links">
+              <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[.12em] text-cyan-300 sm:mb-4 sm:text-[11px] sm:tracking-[.18em]">Product</p>
+              <nav className="flex flex-col gap-3 text-xs font-medium leading-5 text-slate-300 sm:text-sm" aria-label="Product links">
                 <Link href="/buy-data" className="w-fit transition hover:text-white">Browse bundles</Link>
                 <Link href="/signup" className="w-fit transition hover:text-white">Create an account</Link>
                 <Link href="/login" className="w-fit transition hover:text-white">Log in</Link>
