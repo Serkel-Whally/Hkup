@@ -7,4 +7,6 @@ module.exports = [
   'finance:wallet:adjust:request',
   'finance:wallet:adjust:approve',
   'security:read',
+  'security:scan',
+  'security:resolve',
 ];
