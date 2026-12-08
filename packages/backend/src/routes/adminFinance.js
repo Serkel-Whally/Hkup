@@ -103,6 +103,36 @@ async function applyProviderRefundStatus(refundId, providerData, eventName, acto
   return result;
 }
 
+async function markRefundUnknown(refundId, actor, note) {
+  const session = await mongoose.startSession();
+  let latest;
+  try {
+    await session.withTransaction(async () => {
+      const refund = await Refund.findOne({ _id: refundId, status: 'PROCESSING' }).session(session);
+      if (!refund) {
+        latest = await Refund.findById(refundId).session(session);
+        return;
+      }
+      refund.status = 'UNKNOWN';
+      refund.failureReason = 'Paystack response was not received. Reconcile before any retry.';
+      refund.statusHistory.push({
+        status: 'UNKNOWN', actorType: 'SYSTEM', event: 'PAYSTACK_REFUND_REQUEST_UNCERTAIN',
+        note: String(note || 'No provider response').slice(0, 500),
+      });
+      await refund.save({ session });
+      await recordAdminAudit({
+        actor, action: 'PAYSTACK_REFUND_REQUEST_UNCERTAIN', entityType: 'refund',
+        entityId: refund.refundReference, details: { orderId: refund.orderId, note: String(note || '').slice(0, 300) },
+        outcome: 'FAILED', session,
+      });
+      latest = refund;
+    });
+  } finally {
+    await session.endSession();
+  }
+  return latest || Refund.findById(refundId);
+}
+
 router.get('/permissions', requireAdminPermission('finance:read'), (req, res) => {
   const isAdmin = Array.isArray(req.user.roles) && req.user.roles.includes('Admin');
   const permissions = Array.isArray(req.user.adminPermissions) ? req.user.adminPermissions : [];
@@ -324,16 +354,13 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
     } catch (providerError) {
       const ambiguous = !providerError.response;
       const status = ambiguous ? 'UNKNOWN' : 'FAILED';
+      let latestRefund;
       if (ambiguous) {
-        await Refund.updateOne({ _id: refund._id, status: 'PROCESSING' }, {
-          $set: { status, failureReason: 'Paystack response was not received. Reconcile before any retry.' },
-          $push: { statusHistory: { status, actorType: 'SYSTEM', event: 'PAYSTACK_REFUND_REQUEST_ERROR', note: String(providerError.message || 'Provider error').slice(0, 500) } },
-        });
+        latestRefund = await markRefundUnknown(refund._id, req.user, providerError.message);
       } else {
-        await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED', req.user);
-        await recordAdminAudit({ actor: req.user, action: 'PAYSTACK_REFUND_REJECTED_BY_PROVIDER', entityType: 'refund', entityId: refund.refundReference, details: { message: String(providerError.message || 'Provider error').slice(0, 300) }, outcome: 'FAILED' });
+        latestRefund = await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED', req.user);
       }
-      const latestRefund = await Refund.findById(refund._id).lean();
+      latestRefund = latestRefund?.toObject ? latestRefund.toObject() : latestRefund;
       return res.status(ambiguous ? 202 : 502).json({
         error: ambiguous ? 'Refund submission outcome is uncertain. Do not submit again; reconcile the existing request.' : 'Paystack rejected the refund request.',
         status: latestRefund?.status || status,
