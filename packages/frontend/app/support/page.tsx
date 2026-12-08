@@ -6,7 +6,7 @@ import { DashboardShell } from "../components/dashboard-shell";
 import { authHeaders, getAuthSession } from "../lib/auth";
 import { ArrowRight, BadgeHelp, Clock3, Headset, LockKeyhole, MessageCircle, PackageCheck, Send, ShieldCheck, Wifi, CircleDollarSign } from "lucide-react";
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+const API = ("/backend").replace(/\/$/, "");
 type TicketMessage = { _id?: string; senderRole: "customer" | "admin"; senderName?: string; body: string; createdAt: string };
 type Ticket = { _id?: string; id: string; ticketNumber: string; subject: string; category: string; status: string; orderId?: string; messages: TicketMessage[]; lastMessageAt: string; createdAt: string };
 const statusLabel: Record<string, string> = { open: "Open", in_progress: "In progress", waiting_customer: "Awaiting your reply", resolved: "Resolved", closed: "Closed" };
