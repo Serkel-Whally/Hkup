@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { GlobalToaster } from "./components/global-toaster";
 import { Providers } from "./providers";
+import { RouteGuard } from "./components/route-guard";
 
 export const metadata: Metadata = {
   title: "CelluLite Data",
@@ -23,7 +24,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <Providers>{children}</Providers>
+        <Providers><RouteGuard>{children}</RouteGuard></Providers>
         <GlobalToaster />
       </body>
     </html>
