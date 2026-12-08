@@ -71,6 +71,9 @@ router.patch('/administrators/:adminId/permissions', async (req, res) => {
     || new Set(requested).size !== requested.length) {
     return res.status(400).json({ error: 'Permissions must be a unique list of supported administrator permissions' });
   }
+  if (requested.some((permission) => permission !== 'finance:read') && !requested.includes('finance:read')) {
+    return res.status(400).json({ error: 'Finance read permission is required alongside delegated finance actions' });
+  }
   const session = await mongoose.startSession();
   try {
     let administrator;
