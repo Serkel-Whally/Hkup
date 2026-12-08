@@ -29,6 +29,15 @@ async function requireAuth(req, res, next) {
   }
 }
 
+function requireAdminPermission(permission) {
+  return function permissionGuard(req, res, next) {
+    const roles = Array.isArray(req.user?.roles) ? req.user.roles : [];
+    const permissions = Array.isArray(req.user?.adminPermissions) ? req.user.adminPermissions : [];
+    if (roles.includes('Admin') || permissions.includes('*') || permissions.includes(permission)) return next();
+    return res.status(403).json({ error: 'You do not have permission to perform this financial operation' });
+  };
+}
+
 function requireAdmin(req, res, next) {
   if (!req.user || !Array.isArray(req.user.roles) || !req.user.roles.includes('Admin')) {
     return res.status(403).json({ error: 'Administrator access required' });
@@ -36,4 +45,4 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-module.exports = { requireAuth, requireAdmin, getJwtSecret, isTokenVersionCurrent };
+module.exports = { requireAuth, requireAdmin, requireAdminPermission, getJwtSecret, isTokenVersionCurrent };
