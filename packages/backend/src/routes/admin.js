@@ -6,6 +6,9 @@ const Bundle = require('../models/Bundle');
 const AdminAuditLog = require('../models/AdminAuditLog');
 const SupportTicket = require('../models/SupportTicket');
 const Notification = require('../models/Notification');
+const WalletAccount = require('../models/WalletAccount');
+const WalletLedger = require('../models/WalletLedger');
+const { syncCompletedFundingForUser, fromPesewas } = require('../services/walletLedger');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
@@ -353,6 +356,82 @@ router.get('/payments', async (req, res) => {
   } catch (err) {
     console.error('Admin payment list error:', err);
     return res.status(500).json({ error: 'Unable to load payment records' });
+  }
+});
+
+router.get('/wallets', async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+    const filter = { roles: 'User' };
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const query = escapeRegex(req.query.q.trim().slice(0, 80));
+      filter.$or = [
+        { name: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } },
+        { phone: { $regex: query } },
+      ];
+    }
+    const [customers, total] = await Promise.all([
+      User.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .select('name email phone createdAt').lean(),
+      User.countDocuments(filter),
+    ]);
+
+    // Ensure completed legacy funding is included before displaying customer balances.
+    await Promise.all(customers.map((customer) => syncCompletedFundingForUser(customer._id)));
+    const accounts = await WalletAccount.find({ userId: { $in: customers.map((customer) => customer._id) } }).lean();
+    const byUser = new Map(accounts.map((account) => [String(account.userId), account]));
+    const wallets = customers.map((customer) => {
+      const account = byUser.get(String(customer._id));
+      return {
+        customer,
+        balance: fromPesewas(account?.balancePesewas || 0),
+        currency: account?.currency || 'GHS',
+        updatedAt: account?.updatedAt || null,
+      };
+    });
+    const aggregate = await WalletAccount.aggregate([
+      { $group: { _id: '$currency', balancePesewas: { $sum: '$balancePesewas' }, accounts: { $sum: 1 } } },
+    ]);
+    return res.json({
+      wallets,
+      totals: aggregate.map((row) => ({ currency: row._id, balance: fromPesewas(row.balancePesewas), accounts: row.accounts })),
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      note: 'Balances reflect completed funding credits and wallet purchase debits recorded in the wallet ledger. Refund credits and manual adjustments are not enabled.',
+    });
+  } catch (err) {
+    console.error('Admin wallet list error:', err);
+    return res.status(500).json({ error: 'Unable to load customer wallets' });
+  }
+});
+
+router.get('/wallets/:customerId/ledger', async (req, res) => {
+  try {
+    if (!/^[a-f\\d]{24}$/i.test(req.params.customerId)) {
+      return res.status(400).json({ error: 'Invalid customer ID' });
+    }
+    const customer = await User.findOne({ _id: req.params.customerId, roles: 'User' })
+      .select('name email phone createdAt').lean();
+    if (!customer) return res.status(404).json({ error: 'Customer not found' });
+    await syncCompletedFundingForUser(customer._id);
+    const [account, entries] = await Promise.all([
+      WalletAccount.findOne({ userId: customer._id }).lean(),
+      WalletLedger.find({ userId: customer._id }).sort({ createdAt: -1 }).limit(100).lean(),
+    ]);
+    return res.json({
+      customer,
+      balance: fromPesewas(account?.balancePesewas || 0),
+      currency: account?.currency || 'GHS',
+      entries: entries.map((entry) => ({
+        ...entry,
+        amount: fromPesewas(entry.amountPesewas),
+        balanceAfter: fromPesewas(entry.balanceAfterPesewas),
+      })),
+    });
+  } catch (err) {
+    console.error('Admin wallet ledger error:', err);
+    return res.status(500).json({ error: 'Unable to load wallet history' });
   }
 });
 
