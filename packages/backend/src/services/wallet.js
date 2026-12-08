@@ -32,9 +32,7 @@ function getWalletSettlement(funding, payment, reference, event) {
 
 async function settleWalletFunding(reference, payment, event) {
   const funding = await WalletTransaction.findOne({ reference });
-  if (!funding || funding.status !== 'PENDING') {
-    return funding;
-  }
+  if (!funding) return null;
 
   await ensurePaymentRecord({
     reference: funding.reference, userId: funding.userId, purpose: 'WALLET_FUNDING',
@@ -42,6 +40,14 @@ async function settleWalletFunding(reference, payment, event) {
     provider: funding.paymentProvider || 'Paystack', channel: 'Wallet funding',
   });
   const update = getWalletSettlement(funding, payment, reference, event);
+  if (funding.status !== 'PENDING') {
+    const matchesExistingOutcome = funding.status === 'COMPLETED'
+      ? update.status === 'COMPLETED'
+      : funding.status === 'FAILED' && update.status === 'FAILED';
+    if (matchesExistingOutcome) await settlePayment(reference, payment, event);
+    return funding;
+  }
+
   const settled = await WalletTransaction.findOneAndUpdate(
     { reference, status: 'PENDING' },
     { $set: update },
