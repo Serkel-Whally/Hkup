@@ -37,7 +37,7 @@ export default function WalletPage() {
 
   const loadWallet = useCallback(async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const apiUrl = "/backend";
       const response = await fetch(`${apiUrl}/api/wallets`, { headers: authHeaders() });
       if (response.status === 401) {
         clearAuthSession();
@@ -73,7 +73,7 @@ export default function WalletPage() {
       setNotice("");
       setError("");
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+        const apiUrl = "/backend";
         const response = await fetch(`${apiUrl}/api/wallets/fund/verify`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -101,7 +101,7 @@ export default function WalletPage() {
     setNotice("");
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const apiUrl = "/backend";
       const response = await fetch(`${apiUrl}/api/wallets/fund/initialize`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
