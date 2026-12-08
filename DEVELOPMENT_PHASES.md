@@ -153,8 +153,9 @@ Customer notified
 - [ ] Network management (MTN, Telecel, AirtelTigo)
 - [~] Provider monitoring and bundle mapping exist; secure provider configuration UI remains
 - [~] Read-only payment history and filtering exist; payment actions and refunds remain disabled
-- [ ] Wallet management (view balances, adjust)
-- [ ] Refund processing
+- [x] Read-only wallet management (customer balances and ledger inspection)
+- [ ] Audited wallet adjustments (disabled until reliable audit writes and fine-grained permissions are enforced)
+- [ ] Refund request, approval and provider settlement workflow (disabled until Paystack refund capability and settlement reconciliation are configured)
 - [x] Support ticket management (inbox, replies and status changes)
 
 ### Admin Navigation Structure
@@ -188,7 +189,7 @@ Settings
 
 ### Current Status
 
-🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Wallet administration, refunds, network management, announcements, system settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
+🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Read-only wallet administration now shows customer balances and wallet ledger history, including migration of legacy completed funding. Wallet adjustments remain disabled until reliable audit writes and fine-grained permissions are enforced. Refund processing remains disabled pending a verified Paystack refund workflow and settlement reconciliation. Network management, announcements, system settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
 
 ### Admin Dashboard KPIs
 - Today's Sales (GH₵ amount)
