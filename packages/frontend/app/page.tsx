@@ -79,48 +79,50 @@ export default function LandingPage() {
       </section>
 
       <footer className="bg-[#0b1d32] text-white">
-        <div className="mx-auto max-w-[1280px] px-5 pb-7 pt-12 sm:px-8 sm:pt-16">
-          <div className="grid gap-10 border-b border-white/10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1fr] lg:gap-12">
-            <div className="max-w-sm">
-              <Link href="/" className="inline-flex items-center gap-3" aria-label="CelluLite Data home">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#0b8cdb] to-[#075da8] text-xl font-black text-white">C</span>
-                <span className="text-xl font-black tracking-[-.04em]">CelluLite <span className="text-cyan-300">Data</span></span>
-              </Link>
-              <p className="mt-5 max-w-xs text-sm leading-7 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
-              <Link href="/buy-data" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 transition hover:text-white">
-                Explore bundles <ArrowRight size={16} />
-              </Link>
-            </div>
+        <div className="mx-auto max-w-[1280px] px-5 pb-7 pt-10 sm:px-8 sm:pt-12">
+          <div className="overflow-x-auto pb-5">
+            <div className="flex min-w-[760px] flex-row items-start gap-10 border-b border-white/10 pb-9 lg:min-w-0 lg:gap-14">
+              <div className="w-[34%] max-w-[390px] shrink-0">
+                <Link href="/" className="inline-flex items-center gap-3" aria-label="CelluLite Data home">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#0b8cdb] to-[#075da8] text-xl font-black text-white">C</span>
+                  <span className="text-xl font-black tracking-[-.04em]">CelluLite <span className="text-cyan-300">Data</span></span>
+                </Link>
+                <p className="mt-4 max-w-xs text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
+                <Link href="/buy-data" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 transition hover:text-white">
+                  Explore bundles <ArrowRight size={16} />
+                </Link>
+              </div>
 
-            <div>
-              <p className="mb-5 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Product</p>
-              <nav className="grid gap-3 text-sm font-medium text-slate-300" aria-label="Product links">
-                <Link href="/buy-data" className="w-fit transition hover:text-white">Browse bundles</Link>
-                <Link href="/signup" className="w-fit transition hover:text-white">Create an account</Link>
-                <Link href="/login" className="w-fit transition hover:text-white">Log in</Link>
-              </nav>
-            </div>
+              <div className="min-w-[130px] flex-1">
+                <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Product</p>
+                <nav className="flex flex-col gap-3 text-sm font-medium text-slate-300" aria-label="Product links">
+                  <Link href="/buy-data" className="w-fit transition hover:text-white">Browse bundles</Link>
+                  <Link href="/signup" className="w-fit transition hover:text-white">Create an account</Link>
+                  <Link href="/login" className="w-fit transition hover:text-white">Log in</Link>
+                </nav>
+              </div>
 
-            <div>
-              <p className="mb-5 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Company</p>
-              <nav className="grid gap-3 text-sm font-medium text-slate-300" aria-label="Company links">
-                <Link href="/about" className="w-fit transition hover:text-white">About CelluLite Data</Link>
-              </nav>
-            </div>
+              <div className="min-w-[130px] flex-1">
+                <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Company</p>
+                <nav className="flex flex-col gap-3 text-sm font-medium text-slate-300" aria-label="Company links">
+                  <Link href="/about" className="w-fit transition hover:text-white">About CelluLite Data</Link>
+                </nav>
+              </div>
 
-            <div>
-              <p className="mb-5 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Help & resources</p>
-              <nav className="grid gap-3 text-sm font-medium text-slate-300" aria-label="Help and resource links">
-                <Link href="/support" className="w-fit transition hover:text-white">Help centre</Link>
-                <Link href="/privacy" className="w-fit transition hover:text-white">Privacy</Link>
-                <Link href="/terms" className="w-fit transition hover:text-white">Terms</Link>
-              </nav>
+              <div className="min-w-[150px] flex-1">
+                <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[.18em] text-cyan-300">Help & resources</p>
+                <nav className="flex flex-col gap-3 text-sm font-medium text-slate-300" aria-label="Help and resource links">
+                  <Link href="/support" className="w-fit transition hover:text-white">Help centre</Link>
+                  <Link href="/privacy" className="w-fit transition hover:text-white">Privacy</Link>
+                  <Link href="/terms" className="w-fit transition hover:text-white">Terms</Link>
+                </nav>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5 text-xs text-slate-400">
             <p>© {new Date().getFullYear()} CelluLite Data. All rights reserved.</p>
-            <Link href="/support" className="inline-flex w-fit items-center gap-2 font-semibold text-slate-300 transition hover:text-white">
+            <Link href="/support" className="inline-flex items-center gap-2 font-semibold text-slate-300 transition hover:text-white">
               <CircleHelp size={15} className="text-cyan-300" /> Need help? Visit our help centre
             </Link>
           </div>
