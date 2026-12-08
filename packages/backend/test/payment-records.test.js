@@ -16,6 +16,7 @@ test('builds a normalized pending order payment record', () => {
   assert.equal(record.amount, 12.5);
   assert.equal(record.currency, 'GHS');
   assert.equal(record.status, 'PENDING');
+  assert.equal(buildPaymentRecord({ reference: 'CLD-DECIMAL', userId: 'user-1', purpose: 'WALLET_FUNDING', amount: 1.1 }).amount, 1.1);
 });
 
 test('rejects invalid payment references, purposes and amounts', () => {
