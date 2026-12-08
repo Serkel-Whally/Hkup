@@ -1,6 +1,7 @@
 const express = require('express');
 const Order = require('../models/Order');
 const Payment = require('../models/Payment');
+const Refund = require('../models/Refund');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const AdminAuditLog = require('../models/AdminAuditLog');
@@ -295,28 +296,51 @@ router.get('/reports/financial', async (req, res) => {
       return res.status(400).json({ error: 'Financial reports are limited to 366 days per request' });
     }
     end.setHours(23, 59, 59, 999);
-    const rows = await Order.aggregate([
-      { $match: {
-        $or: [
-          { paymentStatus: 'PAID', paidAt: { $gte: start, $lte: end } },
-          { paymentStatus: 'REFUNDED', refundedAt: { $gte: start, $lte: end } },
-          { paymentStatus: 'PAID', paidAt: null, createdAt: { $gte: start, $lte: end } },
-          { paymentStatus: 'REFUNDED', refundedAt: null, createdAt: { $gte: start, $lte: end } },
-        ],
-      } },
-      { $project: {
-        reportDate: { $dateToString: { format: '%Y-%m-%d', date: { $ifNull: ['$paidAt', { $ifNull: ['$refundedAt', '$createdAt'] }] }, timezone: 'Africa/Accra' } },
-        paymentStatus: 1, amount: 1,
-      } },
-      { $group: {
-        _id: '$reportDate',
-        paidCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, 1, 0] } },
-        refundedCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, 1, 0] } },
-        grossCollected: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'PAID'] }, '$amount', 0] } },
-        refunds: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'REFUNDED'] }, '$amount', 0] } },
-      } },
-      { $sort: { _id: 1 } },
+    const [collections, completedRefunds, legacyRefunds] = await Promise.all([
+      Order.aggregate([
+        { $match: { $or: [
+          { paymentStatus: { $in: ['PAID', 'REFUNDED'] }, paidAt: { $gte: start, $lte: end } },
+          { paymentStatus: { $in: ['PAID', 'REFUNDED'] }, paidAt: null, createdAt: { $gte: start, $lte: end } },
+        ] } },
+        { $project: {
+          reportDate: { $dateToString: { format: '%Y-%m-%d', date: { $ifNull: ['$paidAt', '$createdAt'] }, timezone: 'Africa/Accra' } },
+          amount: 1,
+        } },
+        { $group: { _id: '$reportDate', paidCount: { $sum: 1 }, grossCollected: { $sum: '$amount' } } },
+      ]),
+      Refund.aggregate([
+        { $match: { status: 'SUCCEEDED', completedAt: { $gte: start, $lte: end } } },
+        { $project: {
+          reportDate: { $dateToString: { format: '%Y-%m-%d', date: '$completedAt', timezone: 'Africa/Accra' } },
+          amount: { $divide: ['$amountPesewas', 100] },
+        } },
+        { $group: { _id: '$reportDate', refundedCount: { $sum: 1 }, refunds: { $sum: '$amount' } } },
+      ]),
+      Order.aggregate([
+        { $match: {
+          paymentStatus: 'REFUNDED',
+          $and: [{ $or: [{ refundedAmount: { $exists: false } }, { refundedAmount: 0 }] }],
+          $or: [
+            { refundedAt: { $gte: start, $lte: end } },
+            { refundedAt: null, createdAt: { $gte: start, $lte: end } },
+          ],
+        } },
+        { $project: {
+          reportDate: { $dateToString: { format: '%Y-%m-%d', date: { $ifNull: ['$refundedAt', '$createdAt'] }, timezone: 'Africa/Accra' } },
+          amount: 1,
+        } },
+        { $group: { _id: '$reportDate', refundedCount: { $sum: 1 }, refunds: { $sum: '$amount' } } },
+      ]),
     ]);
+    const dailyMap = new Map();
+    for (const row of collections) dailyMap.set(row._id, { date: row._id, paidCount: row.paidCount, refundedCount: 0, grossCollected: row.grossCollected, refunds: 0 });
+    for (const row of [...completedRefunds, ...legacyRefunds]) {
+      const current = dailyMap.get(row._id) || { date: row._id, paidCount: 0, refundedCount: 0, grossCollected: 0, refunds: 0 };
+      current.refundedCount += row.refundedCount;
+      current.refunds += row.refunds;
+      dailyMap.set(row._id, current);
+    }
+    const rows = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
     const totals = rows.reduce((acc, row) => ({
       paidCount: acc.paidCount + row.paidCount,
       refundedCount: acc.refundedCount + row.refundedCount,
@@ -328,7 +352,7 @@ router.get('/reports/financial', async (req, res) => {
       range: { from: start.toISOString(), to: end.toISOString() },
       totals: { ...totals, netCollected: totals.grossCollected - totals.refunds },
       daily: rows.map(row => ({ date: row._id, ...row, netCollected: row.grossCollected - row.refunds })),
-      note: 'Based on recorded order payment states; this is not a bank settlement or provider wallet reconciliation report.',
+      note: 'Gross collections are based on paid order records. Refunds are based on completed refund records plus legacy fully-refunded orders; this is not a bank settlement or provider wallet reconciliation report.',
     });
   } catch (err) {
     console.error('Admin financial report error:', err);
