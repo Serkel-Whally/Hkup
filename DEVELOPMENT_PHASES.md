@@ -80,12 +80,12 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 ### Objectives
 - [x] Bundle database (Plan model exists)
 - [x] Network management (structure ready)
-- [ ] Order system (basic Order model, needs expansion)
-- [x] Payment system (Paystack initialization, verification, and signed webhook)
-- [ ] Wallet ledger (transaction history)
+- [x] Order creation, ownership, idempotency and customer history; advanced lifecycle verification remains
+- [x] Paystack initialization, verification, signed webhook, and structured Payment records
+- [~] Wallet funding history exists; purchase debits, refund credits and atomic balance ledger remain
 - [x] Payment verification (Paystack webhook processing)
-- [ ] Provider integration (mock in place)
-- [ ] Order processing workflow (documented, not fully automated)
+- [~] Data Mines and Techlink integration foundations exist; live credentials and delivery tests remain
+- [~] Payment-to-fulfillment workflow and provider callbacks exist; full live end-to-end verification remains
 
 ### Current Implementation
 - ✅ `/api/bundles` — List and create active bundles
@@ -93,6 +93,8 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - ✅ `/api/auth` — Registration, login, logout
 - ✅ `/api/payments/paystack/webhook` — Verifies Paystack signatures and settles matching order or wallet funding
 - 🔄 `/api/wallets` — Authenticated balance, funding initialization, and verified funding history; debit/refund entries remain
+- ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
+- 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
 
 ### Order Processing Workflow (From plan.md section 50)
 
@@ -130,7 +132,7 @@ Customer notified
 - `User` ✅ (exists)
 - `Wallet` (balance is currently derived from completed ledger entries; no separate wallet document)
 - `WalletTransaction` (funding entries implemented; debit/refund entries remain)
-- `Payment` (needs creation)
+- `Payment` ✅ (structured records for new order payments and wallet funding)
 - `Receipt` (needs creation)
 - `Provider` (needs creation)
 
@@ -141,16 +143,16 @@ Customer notified
 **Focus**: Building the administrative interface
 
 ### Objectives
-- [ ] Admin dashboard (overview, KPIs)
-- [ ] Order management (list, filter, view timeline)
-- [ ] Customer management (list, view profiles)
-- [ ] Bundle management (CRUD, pricing)
+- [x] Admin dashboard (overview, KPIs)
+- [x] Order management (list, filter, view details; timeline enhancements remain)
+- [x] Customer management (list, search, view profiles)
+- [x] Bundle management (catalogue creation, status and provider mapping; pricing controls need further work)
 - [ ] Network management (MTN, Telecel, AirtelTigo)
-- [ ] Provider management (API keys, configuration)
-- [ ] Payment management (verification, refunds)
+- [~] Provider monitoring and bundle mapping exist; secure provider configuration UI remains
+- [~] Read-only payment history and filtering exist; payment actions and refunds remain disabled
 - [ ] Wallet management (view balances, adjust)
 - [ ] Refund processing
-- [ ] Support ticket management
+- [x] Support ticket management (inbox, replies and status changes)
 
 ### Admin Navigation Structure
 ```
@@ -183,7 +185,7 @@ Settings
 
 ### Current Status
 
-🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. Payment, wallet, refund, network, announcement, system-settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
+🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Wallet administration, refunds, network management, announcements, system settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
 
 ### Admin Dashboard KPIs
 - Today's Sales (GH₵ amount)
@@ -461,6 +463,6 @@ yarn dev
 
 ---
 
-**Last Updated**: 2026-11-18
+**Last Updated**: 2026-12-08
 **Current Phase**: Phase 2-3 (Customer UI & Backend Commerce)
 **Status**: MVP in active development
