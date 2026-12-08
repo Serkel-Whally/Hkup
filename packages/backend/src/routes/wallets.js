@@ -1,6 +1,8 @@
 const express = require('express');
 const { v4: uuid } = require('uuid');
 const WalletTransaction = require('../models/WalletTransaction');
+const Payment = require('../models/Payment');
+const { ensurePaymentRecord } = require('../services/payments');
 const { requireAuth } = require('../middleware/auth');
 const { initializeTransaction, verifyTransaction } = require('../services/paystack');
 const { settleWalletFunding } = require('../services/wallet');
@@ -48,6 +50,12 @@ router.post('/fund/initialize', async (req, res) => {
       paymentProvider: 'Paystack',
     });
 
+    await ensurePaymentRecord({
+      reference: funding.reference, userId: funding.userId, purpose: 'WALLET_FUNDING',
+      walletTransactionId: funding._id, amount: funding.amount, currency: funding.currency,
+      provider: 'Paystack', channel: 'Wallet funding',
+    });
+
     const data = await initializeTransaction({
       email: req.user.email,
       amount,
@@ -66,6 +74,10 @@ router.post('/fund/initialize', async (req, res) => {
         funding.status = 'FAILED';
         funding.failureReason = 'Unable to initialize payment';
         await funding.save();
+        await Payment.updateOne(
+          { reference: funding.reference, status: 'PENDING' },
+          { $set: { status: 'FAILED', failureReason: 'Unable to initialize payment', verifiedAt: new Date(), updatedAt: new Date() } }
+        );
       } catch (saveError) {
         console.error('Unable to record failed wallet initialization:', saveError);
       }
