@@ -10,6 +10,7 @@ const WalletAccount = require('../models/WalletAccount');
 const WalletLedger = require('../models/WalletLedger');
 const { syncCompletedFundingForUser, fromPesewas } = require('../services/walletLedger');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { recordAdminAudit } = require('../services/adminAudit');
 const { submitPaidOrder, reconcileDataMinesOrder } = require('../services/fulfillment');
 const { providerStatus, dataMines, techlink } = require('../services/providers');
 
@@ -17,11 +18,7 @@ const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
 async function recordAdminAction(req, action, entityType, entityId, details = {}) {
-  try {
-    await AdminAuditLog.create({ actorId: req.user._id, actorEmail: req.user.email, action, entityType, entityId: String(entityId), details });
-  } catch (err) {
-    console.error('Admin audit log write failed:', err.message);
-  }
+  return recordAdminAudit({ actor: req.user, action, entityType, entityId, details });
 }
 
 
