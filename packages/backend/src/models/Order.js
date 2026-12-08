@@ -38,6 +38,7 @@ const orderSchema = new Schema({
   paidAt: { type: Date, default: null },
   completedAt: { type: Date, default: null },
   refundedAt: { type: Date, default: null },
+  refundedAmount: { type: Number, default: 0, min: 0 },
 });
 
 orderSchema.index({ userId: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
