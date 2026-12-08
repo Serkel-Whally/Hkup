@@ -21,13 +21,13 @@ The admin app runs on the Next.js default port (3000). If the customer frontend 
 yarn workspace @cellulite/admin dev -p 3001
 ```
 
-Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_URL` to the backend URL.
+Copy `.env.example` to `.env.local` and set `BACKEND_URL` to the backend origin. The app calls the API through its same-origin `/backend/*` rewrite so session cookies remain first-party to this app.
 
 ## Deployment
 
 Create a separate Vercel project for this same repository and set its **Root Directory** to `packages/admin`. Set:
 
-- `NEXT_PUBLIC_API_URL` — public HTTPS URL of the CelluLite Data backend.
+- `BACKEND_URL` — HTTPS origin of the CelluLite Data backend (server-side only; e.g. `https://cellulite-data-api-843a.onrender.com`).
 - `ADMIN_URL` in the backend deployment — exact HTTPS origin of this admin deployment, e.g. `https://admin.example.com`.
 
 The backend CORS allowlist now accepts the customer `FRONTEND_URL` and the separate `ADMIN_URL`. Keep the customer URL first in `FRONTEND_URL`; password recovery uses that value to construct customer reset links.
@@ -38,7 +38,8 @@ The backend CORS allowlist now accepts the customer `FRONTEND_URL` and the separ
 - The app immediately verifies the session using `GET /api/auth/me` and refuses access unless the returned roles include `Admin`.
 - All management data and actions use the existing authenticated `/api/admin/*` endpoints or existing admin-protected bundle creation route.
 - The backend remains the authority for role checks. Hiding UI is not treated as authorization.
-- Admin tokens are stored in this app's own browser local storage, separate from the customer app's storage key. This preserves the current bearer-token architecture; an HttpOnly cookie migration remains a future security improvement.
+- Admin sessions use an HttpOnly, Secure-in-production, SameSite=Lax cookie. Browser requests go through the app's same-origin `/backend/*` rewrite; the JWT is not persisted in browser storage or sent in an Authorization header.
+- The backend must have the exact customer `FRONTEND_URL` and admin `ADMIN_URL` origins configured. Cookie-authenticated writes are rejected when their Origin/Referer is not allowlisted.
 - Do not create an admin account from this interface. Grant the Admin role through a controlled, trusted administrative process. Never add default credentials or expose provider secrets to the browser.
 
 ## Current modules
