@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Check, CircleHelp, Clock3, LockKeyhole, Smartphone, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Clock3, LockKeyhole, Smartphone, Zap } from "lucide-react";
 import { LandingHeader } from "./components/landing-header";
 
 const networks = [
