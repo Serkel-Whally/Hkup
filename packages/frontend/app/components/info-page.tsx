@@ -9,11 +9,9 @@ import { FooterLinks } from "./footer-links";
 export function InfoPage({ title, children }: { title: string; children: React.ReactNode }) {
   const router = useRouter();
   function goBack() {
-    const previous = document.referrer;
-    if (previous) {
-      try {
-        if (new URL(previous).origin === window.location.origin) { router.back(); return; }
-      } catch { /* Fall back to the public landing page. */ }
+    if (window.history.length > 1) {
+      router.back();
+      return;
     }
     router.push("/");
   }
