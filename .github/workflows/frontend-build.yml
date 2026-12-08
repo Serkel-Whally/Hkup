@@ -31,4 +31,4 @@ jobs:
       - name: Build customer application
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: https://api.example.invalid
+          BACKEND_URL: https://api.example.invalid
