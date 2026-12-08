@@ -254,6 +254,20 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
     const payload = JSON.parse(rawBody.toString('utf8'));
     const event = payload.event;
     const data = payload.data || {};
+    if (typeof event === 'string' && event.startsWith('refund.')) {
+      const refundReference = data.refund_reference || data.reference;
+      let refund = refundReference ? await Refund.findOne({ refundReference }) : null;
+      if (!refund && data.transaction_reference) {
+        refund = await Refund.findOne({
+          paymentReference: String(data.transaction_reference),
+          status: { $in: ['PROCESSING', 'PENDING', 'NEEDS_ATTENTION', 'UNKNOWN'] },
+        });
+      }
+      if (!refund) return res.json({ received: true });
+      await applyProviderRefundStatus(refund._id, data, event);
+      return res.json({ received: true });
+    }
+
     const reference = data.reference;
     if (!reference || !['charge.success', 'charge.failed'].includes(event)) return res.json({ received: true });
 
