@@ -141,7 +141,7 @@ router.get('/permissions', requireAdminPermission('finance:read'), (req, res) =>
   const isAdmin = Array.isArray(req.user.roles) && req.user.roles.includes('Admin');
   const permissions = Array.isArray(req.user.adminPermissions) ? req.user.adminPermissions : [];
   return res.json({
-    permissions: isAdmin ? ['finance:read', 'finance:refund:request', 'finance:refund:approve', 'finance:refund:process', 'finance:reconcile', 'finance:wallet:adjust:request', 'finance:wallet:adjust:approve', 'security:read'] : permissions,
+    permissions: isAdmin ? ['finance:read', 'finance:refund:request', 'finance:refund:approve', 'finance:refund:process', 'finance:reconcile', 'finance:wallet:adjust:request', 'finance:wallet:adjust:approve', 'security:read', 'security:scan', 'security:resolve'] : permissions,
   });
 });
 
@@ -633,7 +633,7 @@ router.get('/reconciliation/summary', requireAdminPermission('finance:reconcile'
   }
 });
 
-router.post('/security/scan', requireAdminPermission('security:read'), async (req, res) => {
+router.post('/security/scan', requireAdminPermission('security:scan'), async (req, res) => {
   try {
     const now = new Date();
     const paymentStale = new Date(now.getTime() - 30 * 60 * 1000);
@@ -683,10 +683,7 @@ router.post('/security/scan', requireAdminPermission('security:read'), async (re
         $setOnInsert: { firstSeenAt: now, occurrences: 1 },
       }, { upsert: true, new: true });
     }
-    await SecurityAlert.updateMany(
-      { active: true, fingerprint: { $nin: fingerprints } },
-      { $set: { active: false, resolvedAt: now } },
-    );
+    // Scans use bounded samples; never auto-resolve an alert based on an incomplete sample.
     await recordAdminAudit({
       actor: req.user, action: 'SECURITY_SCAN_COMPLETED', entityType: 'security',
       entityId: 'security-scan', details: { signalsDetected: signals.length },
@@ -697,6 +694,32 @@ router.post('/security/scan', requireAdminPermission('security:read'), async (re
   } catch (error) {
     console.error('Security scan error:', error);
     return res.status(500).json({ error: 'Unable to complete security scan' });
+  }
+});
+
+router.post('/security/alerts/:alertId/resolve', requireAdminPermission('security:resolve'), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.alertId)) return res.status(400).json({ error: 'Invalid security alert ID' });
+  const session = await mongoose.startSession();
+  try {
+    let alert;
+    await session.withTransaction(async () => {
+      alert = await SecurityAlert.findOne({ _id: req.params.alertId, active: true }).session(session);
+      if (!alert) { const error = new Error('Active security alert not found'); error.statusCode = 404; throw error; }
+      alert.active = false;
+      alert.resolvedAt = new Date();
+      await alert.save({ session });
+      await recordAdminAudit({
+        actor: req.user, action: 'SECURITY_ALERT_RESOLVED', entityType: 'security',
+        entityId: alert.fingerprint,
+        details: { type: alert.type, entityType: alert.entityType, entityId: alert.entityId },
+        outcome: 'RECORDED', session,
+      });
+    });
+    return res.json({ alert, message: 'Security alert marked as reviewed and resolved.' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ error: error.statusCode ? error.message : 'Unable to resolve security alert' });
+  } finally {
+    await session.endSession();
   }
 });
 
