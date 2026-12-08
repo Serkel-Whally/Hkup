@@ -52,5 +52,6 @@ module.exports = {
   sessionCookieOptions,
   setSessionCookie,
   clearSessionCookie,
+  clearSessionCookieOptions,
   isAllowedRequestOrigin,
 };
