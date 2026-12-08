@@ -30,7 +30,12 @@ This roadmap records implementation evidence separately from live-provider verif
 
 ### Remaining
 - [ ] Move rate-limit counters to a shared store before running multiple backend instances
-- [ ] Review browser token storage and move to a hardened session strategy
+- [ ] Replace customer and admin `localStorage` bearer-token sessions with a coordinated hardened session strategy
+  - Customer session currently uses `cellulite_auth` in browser local storage; admin uses `cellulite-admin-token`.
+  - Backend currently authenticates protected requests with `Authorization: Bearer` tokens.
+  - Migration must update cookie issuance/clearing, authentication middleware, all authenticated fetch calls, both apps' route guards, CORS credentials, CSRF protection and logout/session revocation together.
+  - Because the apps and API are on different origins, validate `SameSite=None; Secure; HttpOnly` cookie behavior in supported browsers before removing bearer compatibility.
+  - Do not treat simply deleting local-storage writes as a completed migration; verify login, refresh, logout, expiry and admin/customer isolation end to end.
 - [ ] Formal CSRF/XSS review for the customer and admin web applications
 - [ ] Configure and test GitHub branch protection and required checks
 
@@ -133,12 +138,13 @@ This roadmap records implementation evidence separately from live-provider verif
 - The current rate limiter is **in-memory and per process**. It is a first protective layer, not a distributed production limiter. Configure a shared store before scaling to multiple instances.
 - The API CSP is intentionally restrictive for JSON API responses; it is not a substitute for a separately reviewed frontend CSP.
 - A successful build does not prove route authorization, visual responsiveness, payment settlement or provider delivery.
-- Current GitHub Actions evidence includes a successful frontend build on the current branch head. Backend tests and admin build last passed on earlier commits and must be rerun against the latest branch head.
+- Backend tests passed on the latest implementation commit `e8e74e7cb8f2d8d79374884b1e0ac50c8e8a859e` (GitHub Actions run `48150968961`). The frontend build passed on the audited branch head before the security middleware batch; the admin build still needs a fresh run against the latest branch head.
+- Customer and admin JWTs are currently stored in `localStorage`. This is an identified security weakness, not a completed mitigation. A safe HttpOnly-cookie migration must cover both applications and every authenticated API call as one coordinated change.
 
 ### Remaining before production
 - [ ] Shared-store rate limiting and endpoint-wide abuse controls
-- [ ] Harden browser session/token storage
-- [ ] CSRF and XSS security review
+- [ ] Migrate customer and admin sessions from `localStorage` bearer tokens to hardened HttpOnly cookies, including CSRF controls and cross-origin browser verification
+- [ ] Complete CSRF and XSS security review
 - [ ] Frontend CSP and security-header review
 - [ ] Full API route authorization matrix tests
 - [ ] Payment and refund edge-case integration tests
