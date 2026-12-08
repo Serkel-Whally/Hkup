@@ -90,10 +90,6 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 		const loadUser = async () => {
 			if (!isMounted) return;
 			const session = getAuthSession();
-			if (!session?.token) {
-				redirectToLogin();
-				return;
-			}
 			try {
 				const apiUrl = "/backend";
 				const response = await fetch(`${apiUrl}/api/auth/me`, { cache: "no-store" });
@@ -108,7 +104,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 				saveAuthSession({ user: data.user, token: "cookie-session" });
 				setUserName(data.user.name || data.user.email || "Customer");
 			} catch {
-				if (isMounted) setUserName(session.user.name || session.user.email || "Customer");
+				if (isMounted) setUserName(session?.user.name || session?.user.email || "Customer");
 			}
 		};
 
