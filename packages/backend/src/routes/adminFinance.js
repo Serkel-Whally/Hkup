@@ -46,19 +46,28 @@ async function applyProviderRefundStatus(refundId, providerData, eventName) {
       const currency = providerData?.currency ? String(providerData.currency).toUpperCase() : null;
       if (currency && currency !== refund.currency) throw new Error('Paystack refund currency does not match the approved refund');
 
-      if (nextStatus === 'SUCCEEDED') {
+      if (nextStatus === 'SUCCEEDED' || nextStatus === 'FAILED') {
         const order = await Order.findOne({ orderId: refund.orderId }).session(session);
         if (!order) throw new Error('Associated order no longer exists');
-        const refundedAmount = Number(order.refundedAmount || 0) + refund.amountPesewas / 100;
-        const fullRefund = refundedAmount >= Number(order.amount) - 0.000001;
-        await Order.updateOne(
-          { _id: order._id, paymentStatus: { $in: ['PAID', 'REFUNDED'] } },
-          { $set: {
-            refundedAmount: Math.min(refundedAmount, Number(order.amount)),
-            ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}),
-          } },
-          { session },
-        );
+        const amount = refund.amountPesewas / 100;
+        if (nextStatus === 'SUCCEEDED') {
+          const refundedAmount = Number(order.refundedAmount || 0) + amount;
+          const fullRefund = refundedAmount >= Number(order.amount) - 0.000001;
+          const updatedOrder = await Order.updateOne(
+            { _id: order._id, paymentStatus: 'PAID', refundReservedAmount: { $gte: amount } },
+            { $inc: { refundedAmount: amount, refundReservedAmount: -amount },
+              $set: { ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}) } },
+            { session },
+          );
+          if (!updatedOrder.matchedCount) throw new Error('Refund reservation or order payment state is inconsistent');
+        } else {
+          const released = await Order.updateOne(
+            { _id: order._id, refundReservedAmount: { $gte: amount } },
+            { $inc: { refundReservedAmount: -amount } },
+            { session },
+          );
+          if (!released.matchedCount) throw new Error('Refund reservation could not be released');
+        }
       }
 
       const history = {
@@ -129,11 +138,6 @@ router.post('/refunds', requireAdminPermission('finance:refund:request'), async 
       if (order.paymentStatus !== 'PAID' || !['PAID', 'PROCESSING', 'COMPLETED', 'FAILED'].includes(order.orderStatus)) {
         const error = new Error('Only paid orders can be refunded'); error.statusCode = 409; throw error;
       }
-      const alreadyRefunded = Math.round(Number(order.refundedAmount || 0) * 100);
-      const remaining = toPesewas(order.amount) - alreadyRefunded;
-      if (amountPesewas > remaining) {
-        const error = new Error('Refund amount exceeds the remaining refundable order amount'); error.statusCode = 409; throw error;
-      }
       const walletPayment = String(order.paymentMethod || '').toLowerCase() === 'wallet';
       let paymentReference = order.orderId;
       if (!walletPayment) {
@@ -142,6 +146,18 @@ router.post('/refunds', requireAdminPermission('finance:refund:request'), async 
           const error = new Error('A successful Paystack payment record is required before a provider refund can be requested'); error.statusCode = 409; throw error;
         }
         paymentReference = payment.reference;
+      }
+      const amountCedis = amountPesewas / 100;
+      const reservation = await Order.updateOne({
+        _id: order._id,
+        paymentStatus: 'PAID',
+        $expr: { $lte: [
+          { $add: [{ $ifNull: ['$refundedAmount', 0] }, { $ifNull: ['$refundReservedAmount', 0] }, amountCedis] },
+          '$amount',
+        ] },
+      }, { $inc: { refundReservedAmount: amountCedis } }, { session });
+      if (!reservation.matchedCount) {
+        const error = new Error('Refund amount exceeds the remaining refundable order amount'); error.statusCode = 409; throw error;
       }
       const refundReference = `CLDRFND-${require('crypto').randomUUID().replace(/-/g, '').slice(0, 24)}`;
       const [refund] = await Refund.create([{
@@ -204,6 +220,12 @@ router.post('/refunds/:refundId/reject', requireAdminPermission('finance:refund:
       if (String(refund.requestedBy) === String(req.user._id)) { const error = new Error('A different administrator must reject this refund'); error.statusCode = 403; throw error; }
       const note = String(req.body?.reason || '').trim();
       if (note.length < 8 || note.length > 500) { const error = new Error('A rejection reason of 8–500 characters is required'); error.statusCode = 400; throw error; }
+      const released = await Order.updateOne(
+        { orderId: refund.orderId, refundReservedAmount: { $gte: refund.amountPesewas / 100 } },
+        { $inc: { refundReservedAmount: -(refund.amountPesewas / 100) } },
+        { session },
+      );
+      if (!released.matchedCount) throw new Error('Refund reservation could not be released');
       refund.status = 'REJECTED';
       refund.approvedBy = req.user._id;
       refund.approvedAt = new Date();
@@ -251,10 +273,13 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
         }], { session });
         const nextRefunded = currentRefunded + refund.amountPesewas;
         const fullRefund = nextRefunded >= toPesewas(order.amount);
-        await Order.updateOne({ _id: order._id, paymentStatus: 'PAID' }, { $set: {
-          refundedAmount: nextRefunded / 100,
-          ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}),
-        } }, { session });
+        const orderUpdate = await Order.updateOne(
+          { _id: order._id, paymentStatus: 'PAID', refundReservedAmount: { $gte: refund.amountPesewas / 100 } },
+          { $inc: { refundedAmount: refund.amountPesewas / 100, refundReservedAmount: -(refund.amountPesewas / 100) },
+            $set: { ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}) } },
+          { session },
+        );
+        if (!orderUpdate.matchedCount) throw new Error('Refund reservation or order payment state is inconsistent');
         refund.status = 'SUCCEEDED';
         refund.processedBy = req.user._id;
         refund.processedAt = new Date();
@@ -290,10 +315,15 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
     } catch (providerError) {
       const ambiguous = !providerError.response;
       const status = ambiguous ? 'UNKNOWN' : 'FAILED';
-      await Refund.updateOne({ _id: refund._id, status: 'PROCESSING' }, {
-        $set: { status, failureReason: ambiguous ? 'Paystack response was not received. Reconcile before any retry.' : 'Paystack rejected the refund request.' },
-        $push: { statusHistory: { status, actorType: 'SYSTEM', event: 'PAYSTACK_REFUND_REQUEST_ERROR', note: String(providerError.message || 'Provider error').slice(0, 500) } },
-      });
+      if (ambiguous) {
+        await Refund.updateOne({ _id: refund._id, status: 'PROCESSING' }, {
+          $set: { status, failureReason: 'Paystack response was not received. Reconcile before any retry.' },
+          $push: { statusHistory: { status, actorType: 'SYSTEM', event: 'PAYSTACK_REFUND_REQUEST_ERROR', note: String(providerError.message || 'Provider error').slice(0, 500) } },
+        });
+      } else {
+        await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED');
+        await recordAdminAudit({ actor: req.user, action: 'PAYSTACK_REFUND_REJECTED_BY_PROVIDER', entityType: 'refund', entityId: refund.refundReference, details: { message: String(providerError.message || 'Provider error').slice(0, 300) }, outcome: 'FAILED' });
+      }
       return res.status(ambiguous ? 202 : 502).json({
         error: ambiguous ? 'Refund submission outcome is uncertain. Do not submit again; reconcile the existing request.' : 'Paystack rejected the refund request.',
         status,
