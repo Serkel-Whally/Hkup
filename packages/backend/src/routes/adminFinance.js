@@ -454,6 +454,19 @@ async function walletReconciliationPage(page = 1, limit = 100) {
   };
 }
 
+async function walletReconciliationAll() {
+  const first = await walletReconciliationPage(1, 200);
+  const discrepancies = [...first.discrepancies];
+  for (let page = 2; page <= first.pages; page += 1) {
+    const next = await walletReconciliationPage(page, 200);
+    discrepancies.push(...next.discrepancies);
+  }
+  return {
+    ...first, page: 1, checked: first.totalAccounts,
+    discrepancyCount: discrepancies.length, discrepancies,
+  };
+}
+
 router.get('/wallet-adjustments', requireAdminPermission('finance:read'), async (req, res) => {
   try {
     const status = String(req.query.status || '').toUpperCase();
@@ -610,7 +623,7 @@ router.get('/reconciliation/summary', requireAdminPermission('finance:reconcile'
       Refund.find({ method: 'PAYSTACK', status: { $in: ['UNKNOWN', 'NEEDS_ATTENTION', 'PENDING', 'PROCESSING'] }, requestedAt: { $lt: refundSince } })
         .select('refundReference orderId amountPesewas status requestedAt').sort({ requestedAt: 1 }).limit(50).lean(),
       Order.find({ paymentStatus: 'PAID', paymentMethod: { $not: /^wallet$/i } }).select('orderId amount createdAt').sort({ createdAt: -1 }).limit(200).lean(),
-      walletReconciliationPage(1, 200),
+      walletReconciliationAll(),
     ]);
     const references = missingFundingLedger.map((item) => item.reference);
     const ledgerRefs = references.length ? await WalletLedger.find({ reference: { $in: references } }).distinct('reference') : [];
@@ -622,7 +635,7 @@ router.get('/reconciliation/summary', requireAdminPermission('finance:reconcile'
     const missingPayments = paidOrdersMissingPayment.filter((item) => !paymentSet.has(item.orderId));
     return res.json({
       generatedAt: new Date(), walletAccountsChecked: walletPage.checked,
-      walletDiscrepanciesOnFirstPage: walletPage.discrepancyCount,
+      walletDiscrepancies: walletPage.discrepancyCount,
       stalePendingPayments: stalePayments, completedFundingMissingLedger: missingFunding,
       unresolvedPaystackRefunds: unresolvedRefunds, paidOrdersMissingPaymentRecord: missingPayments,
       note: 'Read-only checks only. No balances, payment records, orders or refunds are changed by reconciliation.',
@@ -733,4 +746,4 @@ router.get('/security/alerts', requireAdminPermission('security:read'), async (_
   }
 });
 
-module.exports = { router, applyProviderRefundStatus, mapPaystackStatus, toPesewas, toAdjustmentPesewas, walletReconciliationPage };
+module.exports = { router, applyProviderRefundStatus, mapPaystackStatus, toPesewas, toAdjustmentPesewas, walletReconciliationPage, walletReconciliationAll };
