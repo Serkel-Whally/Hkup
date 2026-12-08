@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Printer, XCircle } from "lucide-react";
 import { DashboardShell } from "@/app/components/dashboard-shell";
@@ -80,9 +79,12 @@ export default function TransactionDetailsPage() {
   return (
     <DashboardShell active="/transactions">
       <main className="mx-auto max-w-3xl space-y-5">
-        <Link href="/transactions" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-sky-700">
-          <ArrowLeft size={16} /> Back to transactions
-        </Link>
+        <button type="button" onClick={() => {
+          if (window.history.length > 1) router.back();
+          else router.push("/transactions");
+        }} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-sky-700">
+          <ArrowLeft size={16} /> Go back
+        </button>
 
         {loading ? (
           <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500" role="status">Loading order details...</p>
