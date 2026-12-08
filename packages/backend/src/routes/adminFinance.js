@@ -56,7 +56,7 @@ async function applyProviderRefundStatus(refundId, providerData, eventName, acto
           const updatedOrder = await Order.updateOne(
             { _id: order._id, paymentStatus: 'PAID', refundReservedAmount: { $gte: amount } },
             { $inc: { refundedAmount: amount, refundReservedAmount: -amount },
-              $set: { ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}) } },
+              $set: { refundedAt: new Date(), ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED' } : {}) } },
             { session },
           );
           if (!updatedOrder.matchedCount) throw new Error('Refund reservation or order payment state is inconsistent');
@@ -316,7 +316,7 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
         const orderUpdate = await Order.updateOne(
           { _id: order._id, paymentStatus: 'PAID', refundReservedAmount: { $gte: refund.amountPesewas / 100 } },
           { $inc: { refundedAmount: refund.amountPesewas / 100, refundReservedAmount: -(refund.amountPesewas / 100) },
-            $set: { ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED', refundedAt: new Date() } : {}) } },
+            $set: { refundedAt: new Date(), ...(fullRefund ? { paymentStatus: 'REFUNDED', orderStatus: 'REFUNDED' } : {}) } },
           { session },
         );
         if (!orderUpdate.matchedCount) throw new Error('Refund reservation or order payment state is inconsistent');
