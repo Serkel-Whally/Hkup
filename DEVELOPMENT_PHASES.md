@@ -182,4 +182,4 @@ CelluLite Data must not be described as production-ready until all of the follow
 - Render backend and MongoDB Atlas configuration exist; live operational workflows still require verification.
 - Paystack remains in test mode according to the latest supplied setup information.
 - Data Mines, Techlink and Resend credentials/configuration were not confirmed as ready.
-- Vercel deployment rate limiting is currently blocking Vercel's own checks (`build-rate-limit`) even though GitHub Actions frontend/admin builds pass. Render's `checksPass` deployment gate has not yet released the backend update.
+- Vercel deployment rate limiting is currently blocking Vercel's own checks (`build-rate-limit`) even though GitHub Actions frontend/admin builds pass. The backend was deployed manually after its tests passed; the frontend/admin Vercel deployments remain blocked.
