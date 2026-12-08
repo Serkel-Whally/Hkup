@@ -26,7 +26,7 @@ function PaymentVerificationContent() {
       }
 
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+        const apiUrl = "/backend";
         const response = await fetch(`${apiUrl}/api/payments/paystack/verify`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
