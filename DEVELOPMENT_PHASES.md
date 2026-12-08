@@ -22,7 +22,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Database schema (MongoDB with Mongoose)
 - [x] User models and profiles
 - [x] Admin authentication foundation (admin-only login and provisioning)
-- [ ] Role-based permission enforcement (fine-grained roles are still missing)
+- [x] Permission-scoped finance API guards (`finance:read`, refund request, approval and processing permissions); permission assignment UI remains
 
 ### Deliverables
 - Working authentication system
@@ -32,7 +32,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - Basic user profile schema
 
 ### Current Status
-🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; fine-grained role permissions and final production configuration remain incomplete.
+🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; permission-scoped finance guards now exist; permission assignment and final production configuration remain incomplete.
 
 ---
 
@@ -70,7 +70,8 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [ ] Complete remaining account preference actions
 - [ ] Validate Paystack funding and order flows with configured provider credentials and deployed webhook
 - [x] Add atomic wallet purchase debits and a transaction ledger
-- [ ] Add refund credits and controlled admin adjustments
+- [x] Add wallet refund credits and controlled Paystack refund workflow
+- [ ] Add audited administrative wallet adjustments
 
 ---
 
@@ -83,7 +84,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - [x] Network management (structure ready)
 - [x] Order creation, ownership, idempotency and customer history; advanced lifecycle verification remains
 - [x] Paystack initialization, verification, signed webhook, and structured Payment records
-- [x] Wallet funding credits and purchase debits use an integer-pesewa account balance and idempotent ledger entries; refunds/admin adjustments remain
+- [x] Wallet funding credits, purchase debits and approved wallet refund credits use integer-pesewa balances and ledger entries; administrative adjustments remain disabled
 - [x] Payment verification (Paystack webhook processing)
 - [~] Data Mines and Techlink integration foundations exist; live credentials and delivery tests remain
 - [~] Payment-to-fulfillment workflow and provider callbacks exist; full live end-to-end verification remains
@@ -97,6 +98,7 @@ This document outlines the 6-phase development plan for the CelluLite Data platf
 - 🔄 `WalletAccount` + `WalletLedger` — Integer pesewa balances, idempotent entries, transactional updates and one-time migration of historical completed funding
 - ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
 - 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
+- 🔄 `/api/admin/finance/refunds` — Permission-scoped refund requests, separate-admin approval, Paystack submission, signed status webhooks and reconciliation; live provider workflow remains unverified
 
 ### Order Processing Workflow (From plan.md section 50)
 
@@ -133,7 +135,8 @@ Customer notified
 - `Order` (partial)
 - `User` ✅ (exists)
 - `WalletAccount` ✅ (per-customer spendable balance stored as integer pesewas)
-- `WalletLedger` 🔄 (funding credits and purchase debits; refund credits/admin adjustments remain)
+- `WalletLedger` 🔄 (funding credits, purchase debits and approved wallet refund credits; administrative adjustments remain disabled)
+- `Refund` 🔄 (order refund requests, approval history, Paystack references and provider status lifecycle)
 - `WalletTransaction` (Paystack funding attempts and verification history)
 - `Payment` ✅ (structured records for new order payments and wallet funding)
 - `Receipt` (needs creation)
@@ -154,8 +157,10 @@ Customer notified
 - [~] Provider monitoring and bundle mapping exist; secure provider configuration UI remains
 - [~] Read-only payment history and filtering exist; payment actions and refunds remain disabled
 - [x] Read-only wallet management (customer balances and ledger inspection)
-- [ ] Audited wallet adjustments (disabled until reliable audit writes and fine-grained permissions are enforced)
-- [ ] Refund request, approval and provider settlement workflow (disabled until Paystack refund capability and settlement reconciliation are configured)
+- [ ] Audited wallet adjustments (still disabled pending a dedicated adjustment request/approval workflow)
+- [x] Refund request and separate-administrator approval workflow
+- [x] Paystack refund submission, signed status webhooks and provider reconciliation endpoints
+- [~] Wallet order refunds are credited to the wallet ledger; live Paystack refund settlement and webhook configuration remain unverified
 - [x] Support ticket management (inbox, replies and status changes)
 
 ### Admin Navigation Structure
@@ -189,7 +194,7 @@ Settings
 
 ### Current Status
 
-🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Read-only wallet administration now shows customer balances and wallet ledger history, including migration of legacy completed funding. Wallet adjustments remain disabled until reliable audit writes and fine-grained permissions are enforced. Refund processing remains disabled pending a verified Paystack refund workflow and settlement reconciliation. Network management, announcements, system settings, fine-grained RBAC, and stronger audit guarantees remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
+🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Read-only wallet administration now shows customer balances and wallet ledger history. Refund requests require a separate administrator to approve; wallet-paid order refunds credit the customer wallet transactionally, while Paystack refunds are submitted and finalized only after signed provider status events or reconciliation. Refund reservations prevent cumulative partial refunds from exceeding the paid order amount. Finance endpoints use explicit permission guards, and critical refund mutations write audit records in the same MongoDB transaction. Live Paystack refund processing and webhook configuration remain unverified. Administrative wallet adjustments, permission assignment UI, network management, announcements, system settings, and broader audit coverage remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
 
 ### Admin Dashboard KPIs
 - Today's Sales (GH₵ amount)
