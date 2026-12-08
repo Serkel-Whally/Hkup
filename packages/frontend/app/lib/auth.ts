@@ -1,20 +1,29 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = "/backend";
 
 export type AuthUser = { id: string; name?: string; email: string; phone?: string };
-const AUTH_STORAGE_KEY = "cellulite_auth";
+const AUTH_STORAGE_KEY = "cellulite_auth_user";
 
 export type AuthSession = { user: AuthUser; token: string };
 
 export function saveAuthSession(session: AuthSession) {
   if (typeof window !== "undefined") {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    // Persist display-only account data. The credential lives in an HttpOnly cookie.
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: session.user }));
+    localStorage.removeItem("cellulite_auth");
   }
 }
 
 export function getAuthSession(): AuthSession | null {
   if (typeof window === "undefined") return null;
   try {
-    return JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null");
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY) || localStorage.getItem("cellulite_auth");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.user) return null;
+    // Migrate older browser sessions by discarding their JavaScript-readable token.
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: parsed.user }));
+    localStorage.removeItem("cellulite_auth");
+    return { user: parsed.user, token: "cookie-session" };
   } catch {
     return null;
   }
@@ -23,12 +32,13 @@ export function getAuthSession(): AuthSession | null {
 export function clearAuthSession() {
   if (typeof window !== "undefined") {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem("cellulite_auth");
   }
 }
 
 export function authHeaders(): Record<string, string> {
-  const session = getAuthSession();
-  return session?.token ? { Authorization: `Bearer ${session.token}` } : {};
+  // Browser authentication is carried by the HttpOnly cookie, never an Authorization header.
+  return {};
 }
 
 async function requestAuth(path: string, body: Record<string, string>) {
@@ -40,12 +50,12 @@ async function requestAuth(path: string, body: Record<string, string>) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
-  return data as { user: AuthUser; token?: string };
+  return data as { user: AuthUser };
 }
 
 export function login(body: { email: string; password: string }) {
   return requestAuth("login", body).then((result) => {
-    if (result.token) saveAuthSession({ user: result.user, token: result.token });
+    saveAuthSession({ user: result.user, token: "cookie-session" });
     return result;
   });
 }
