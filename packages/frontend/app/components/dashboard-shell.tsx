@@ -59,6 +59,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	}, [pathname, router]);
 
 	useEffect(() => {
+		if (publicMode) return;
 		const updateUnreadCount = async () => {
 			try {
 				const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -89,7 +90,11 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 		const loadUser = () => {
 			if (!isMounted) return;
 			const session = getAuthSession();
-			setUserName(session?.user.name || session?.user.email || "Customer");
+			if (!session?.token) {
+				redirectToLogin();
+				return;
+			}
+			setUserName(session.user.name || session.user.email || "Customer");
 		};
 
 		loadUser();
