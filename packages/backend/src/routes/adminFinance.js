@@ -177,6 +177,13 @@ router.post('/refunds', requireAdminPermission('finance:refund:request'), async 
       if (order.paymentStatus !== 'PAID' || !['PAID', 'PROCESSING', 'COMPLETED', 'FAILED'].includes(order.orderStatus)) {
         const error = new Error('Only paid orders can be refunded'); error.statusCode = 409; throw error;
       }
+      const outstanding = await Refund.findOne({
+        orderId,
+        status: { $in: ['REQUESTED', 'APPROVED', 'PROCESSING', 'PENDING', 'NEEDS_ATTENTION', 'UNKNOWN'] },
+      }).session(session);
+      if (outstanding) {
+        const error = new Error('This order already has an outstanding refund request. Resolve it before creating another.'); error.statusCode = 409; throw error;
+      }
       const walletPayment = String(order.paymentMethod || '').toLowerCase() === 'wallet';
       let paymentReference = order.orderId;
       if (!walletPayment) {
