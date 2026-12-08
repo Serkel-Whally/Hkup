@@ -9,7 +9,8 @@ function buildPaymentRecord(input) {
     throw new Error('A user and valid payment purpose are required');
   }
   const amount = Number(input.amount);
-  if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) {
+  const cents = Math.round(amount * 100);
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(cents) || Math.abs(amount - cents / 100) > 1e-8) {
     throw new Error('Payment amount must be positive with up to two decimal places');
   }
   return {
