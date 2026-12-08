@@ -74,6 +74,9 @@ router.patch('/administrators/:adminId/permissions', async (req, res) => {
   if (requested.some((permission) => permission !== 'finance:read') && !requested.includes('finance:read')) {
     return res.status(400).json({ error: 'Finance read permission is required alongside delegated finance actions' });
   }
+  if (requested.some((permission) => permission.startsWith('security:') && permission !== 'security:read') && !requested.includes('security:read')) {
+    return res.status(400).json({ error: 'Security read permission is required alongside delegated security actions' });
+  }
   const session = await mongoose.startSession();
   try {
     let administrator;
