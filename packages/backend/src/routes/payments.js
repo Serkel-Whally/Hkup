@@ -10,6 +10,7 @@ const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
 const { submitPaidOrder } = require('../services/fulfillment');
 const { requireAuth } = require('../middleware/auth');
 const { createNotification } = require('../services/notifications');
+const { applyProviderRefundStatus } = require('./adminFinance');
 
 async function notifyOrder(userId, orderId, event, title, message, tone) {
   try {
