@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { SESSION_COOKIE_NAME, isAllowedRequestOrigin } = require('./session');
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
@@ -15,8 +16,16 @@ function isTokenVersionCurrent(payload, user) {
 
 async function requireAuth(req, res, next) {
   const authorization = req.headers.authorization || '';
-  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
+  const bearerToken = authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
+  const cookieToken = req.cookies?.[SESSION_COOKIE_NAME] || null;
+  const token = cookieToken || bearerToken;
   if (!token) return res.status(401).json({ error: 'Authentication required' });
+
+  // SameSite cookies reduce cross-site requests; enforce an explicit origin check as
+  // a second CSRF barrier for state-changing requests authenticated by the cookie.
+  if (cookieToken && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isAllowedRequestOrigin(req)) {
+    return res.status(403).json({ error: 'Request origin could not be verified' });
+  }
 
   try {
     const payload = jwt.verify(token, getJwtSecret());
