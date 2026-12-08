@@ -141,7 +141,7 @@ router.get('/permissions', requireAdminPermission('finance:read'), (req, res) =>
   const isAdmin = Array.isArray(req.user.roles) && req.user.roles.includes('Admin');
   const permissions = Array.isArray(req.user.adminPermissions) ? req.user.adminPermissions : [];
   return res.json({
-    permissions: isAdmin ? ['finance:read', 'finance:refund:request', 'finance:refund:approve', 'finance:refund:process'] : permissions,
+    permissions: isAdmin ? ['finance:read', 'finance:refund:request', 'finance:refund:approve', 'finance:refund:process', 'finance:reconcile', 'finance:wallet:adjust:request', 'finance:wallet:adjust:approve', 'security:read'] : permissions,
   });
 });
 
@@ -647,7 +647,7 @@ router.post('/security/scan', requireAdminPermission('security:read'), async (re
         { $match: { count: { $gte: 5 } } }, { $limit: 100 },
       ]),
       Refund.find({ status: { $in: ['UNKNOWN', 'NEEDS_ATTENTION', 'PENDING', 'PROCESSING'] }, requestedAt: { $lt: refundStale } }).limit(100).lean(),
-      Order.find({ fulfillmentStatus: 'UNKNOWN', updatedAt: { $lt: new Date(now.getTime() - 15 * 60 * 1000) } }).limit(100).lean(),
+      Order.find({ fulfillmentStatus: 'UNKNOWN', createdAt: { $lt: new Date(now.getTime() - 15 * 60 * 1000) } }).limit(100).lean(),
       walletReconciliationPage(1, 200),
     ]);
     const signals = [];
@@ -710,4 +710,4 @@ router.get('/security/alerts', requireAdminPermission('security:read'), async (_
   }
 });
 
-module.exports = { router, applyProviderRefundStatus, mapPaystackStatus, toPesewas };
+module.exports = { router, applyProviderRefundStatus, mapPaystackStatus, toPesewas, toAdjustmentPesewas, walletReconciliationPage };
