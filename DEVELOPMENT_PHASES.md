@@ -139,7 +139,7 @@ This roadmap records implementation evidence separately from live-provider verif
 - The current rate limiter is **in-memory and per process**. It is a first protective layer, not a distributed production limiter. Configure a shared store before scaling to multiple instances.
 - The API CSP is intentionally restrictive for JSON API responses; it is not a substitute for a separately reviewed frontend CSP.
 - A successful build does not prove route authorization, visual responsiveness, payment settlement or provider delivery.
-- Backend tests passed on security commit `e8e74e7cb8f2d8d79374884b1e0ac50c8e8a859e` (GitHub Actions run `48150968961`). The current cookie-session changes have new backend tests queued for CI; frontend/admin builds must be checked on the resulting latest branch head.
+- Backend tests passed on security commit `e8e74e7cb8f2d8d79374884b1e0ac50c8e8a859e` (GitHub Actions run `48150968961`). The cookie-session backend suite passed on commit `c2ee41c5ddbf8858c73c9fe7f6937320794e99e4` (55 tests, 0 failures; run `48153559751`). The customer and admin build workflows are running against the proxy configuration update and must be confirmed before treating the current branch head as build-verified.
 - Customer and admin clients now use same-origin `/backend/*` rewrites and HttpOnly cookies. Login/register responses still include a temporary legacy JWT for compatibility with older deployed clients; remove that field only after both Vercel deployments are confirmed updated.
 - Cookie behavior and CSRF origin checks have not yet been verified against the live Render/Vercel deployments.
 
