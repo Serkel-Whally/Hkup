@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, MessageCircle,
@@ -106,7 +106,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   const [bundleForm, setBundleForm] = useState({ network: "MTN", size: "", validity: "30 Days", price: "", providerCost: "", isPopular: false });
   const [mappingForm, setMappingForm] = useState({ bundleId: "", provider: "DATAMINES", dataMinesProductId: "", techlinkProductName: "" });
 
-  const headers = { "Content-Type": "application/json" };
+  const headers = useMemo(() => ({ "Content-Type": "application/json" }), []);
 
   const signOut = useCallback(() => {
     void fetch(`${API}/api/auth/logout`, { method: "POST", credentials: "include" }).catch(() => undefined);
@@ -140,7 +140,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   }, [router]);
 
   useEffect(() => {
-    verifySession().catch((e) => setError(e.message));
+    verifySession().catch(() => undefined);
   }, [verifySession]);
 
   useEffect(() => {
