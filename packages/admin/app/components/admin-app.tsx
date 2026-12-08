@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, Boxes, CheckCircle2, MessageCircle,
@@ -9,7 +9,7 @@ import {
   X
 } from "lucide-react";
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+const API = "/backend";
 type User = { id: string; name?: string; email: string; roles: string[]; adminPermissions?: string[] };
 type AdminUser = { _id: string; name?: string; email: string; roles: string[]; adminPermissions: string[] };
 type Overview = { orders: { totalOrders: number; paidOrders: number; processingOrders: number; completedOrders: number; failedOrders: number; paidVolume: number }; customers: number; activeBundles: number; currency: string };
@@ -106,31 +106,30 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   const [bundleForm, setBundleForm] = useState({ network: "MTN", size: "", validity: "30 Days", price: "", providerCost: "", isPopular: false });
   const [mappingForm, setMappingForm] = useState({ bundleId: "", provider: "DATAMINES", dataMinesProductId: "", techlinkProductName: "" });
 
-  const headers = useMemo(() => ({ "Content-Type": "application/json", Authorization: `Bearer ${token}` }), [token]);
+  const headers = { "Content-Type": "application/json" };
 
   const signOut = useCallback(() => {
-    localStorage.removeItem("cellulite-admin-token");
+    void fetch(`${API}/api/auth/logout`, { method: "POST", credentials: "include" }).catch(() => undefined);
     setToken(""); setUser(null); setOverview(null); setOrders([]); setBundles([]);
   }, []);
 
   const api = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(`${API}${path}`, { ...init, headers: { ...headers, ...(init.headers || {}) } });
+    const response = await fetch(`${API}${path}`, { ...init, credentials: "include", headers: { ...headers, ...(init.headers || {}) } });
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) { signOut(); throw new Error("Your session expired. Please sign in again."); }
     if (!response.ok) throw new Error(data.error || "The request could not be completed.");
     return data;
   }, [headers, signOut]);
 
-  const verifySession = useCallback(async (value: string) => {
-    const response = await fetch(`${API}/api/auth/me`, { headers: { Authorization: `Bearer ${value}` } });
+  const verifySession = useCallback(async () => {
+    const response = await fetch(`${API}/api/auth/me`, { credentials: "include" });
     const data = await response.json().catch(() => ({}));
     const isAdmin = Array.isArray(data.user?.roles) && data.user.roles.includes("Admin");
     const hasFinanceAccess = Array.isArray(data.user?.adminPermissions) && data.user.adminPermissions.length > 0;
     if (!response.ok || (!isAdmin && !hasFinanceAccess)) {
-      localStorage.removeItem("cellulite-admin-token");
       throw new Error(response.ok ? "This account does not have administrator access." : "Unable to verify administrator session.");
     }
-    setUser(data.user); setToken(value);
+    setUser(data.user); setToken("cookie-session");
     if (!isAdmin) {
       const permissions = data.user.adminPermissions || [];
       const destination = permissions.includes("finance:read") ? "refunds"
@@ -141,8 +140,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   }, [router]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("cellulite-admin-token");
-    if (saved) verifySession(saved).catch((e) => setError(e.message));
+    verifySession().catch((e) => setError(e.message));
   }, [verifySession]);
 
   useEffect(() => {
@@ -233,11 +231,10 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
   async function login(event: React.FormEvent) {
     event.preventDefault(); setLoginBusy(true); setError("");
     try {
-      const response = await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) });
+      const response = await fetch(`${API}/api/auth/login`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), password }) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token) throw new Error(data.error || "Unable to sign in.");
-      await verifySession(data.token);
-      localStorage.setItem("cellulite-admin-token", data.token);
+      if (!response.ok) throw new Error(data.error || "Unable to sign in.");
+      await verifySession();
       setPassword("");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { setLoginBusy(false); }
