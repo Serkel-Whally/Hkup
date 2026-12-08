@@ -45,7 +45,8 @@ router.post('/fund/initialize', async (req, res) => {
   try {
     const amountInput = Number(req.body?.amount);
     const amount = Math.round(amountInput * 100) / 100;
-    if (!Number.isFinite(amountInput) || amount <= 0 || amount !== amountInput) {
+    if (!Number.isFinite(amountInput) || amount <= 0 || amount !== amountInput
+      || !Number.isSafeInteger(Math.round(amount * 100))) {
       return res.status(400).json({ error: 'Enter an amount greater than zero with up to two decimal places' });
     }
 
