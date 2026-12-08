@@ -43,7 +43,7 @@ export default function NotificationsPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const apiUrl = "/backend";
       const response = await fetch(`${apiUrl}/api/notifications`, {
         headers: authHeaders(),
         cache: "no-store",
@@ -82,7 +82,7 @@ export default function NotificationsPage() {
   );
 
   async function markOneAsRead(id: string) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    const apiUrl = "/backend";
     const response = await fetch(`${apiUrl}/api/notifications/${encodeURIComponent(id)}/read`, {
       method: "PATCH",
       headers: authHeaders(),
@@ -92,7 +92,7 @@ export default function NotificationsPage() {
   }
 
   async function markAllAsRead() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    const apiUrl = "/backend";
     const response = await fetch(`${apiUrl}/api/notifications/read-all`, {
       method: "PATCH",
       headers: authHeaders(),
