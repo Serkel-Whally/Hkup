@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
+import { clearAuthSession } from "@/app/lib/auth";
 
+const API_URL = "/backend";
 const PROTECTED_ROOTS = [
   "/dashboard", "/checkout", "/payment", "/transactions",
   "/wallet", "/profile", "/settings", "/notifications",
@@ -27,19 +28,14 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     }
 
     setCheckedPath("");
-    const session = getAuthSession();
     const target = typeof window !== "undefined"
       ? window.location.pathname + window.location.search + window.location.hash
       : pathname;
 
-    if (!session?.token) {
-      router.replace(`/login?next=${encodeURIComponent(target)}`);
-      return () => { active = false; };
-    }
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-    fetch(`${apiUrl}/api/auth/me`, {
-      headers: authHeaders(),
+    // The HttpOnly session cookie is the source of truth. Do not require a
+    // JavaScript-readable token or localStorage marker before checking it.
+    fetch(`${API_URL}/api/auth/me`, {
+      method: "GET",
       cache: "no-store",
       credentials: "include",
     })
