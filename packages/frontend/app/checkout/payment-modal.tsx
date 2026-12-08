@@ -129,6 +129,7 @@ export function PaymentModal({
       setLoading(true);
       setSubmitError("");
 
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
       idempotencyKey.current = idempotencyKey.current || (window.crypto?.randomUUID?.() ?? `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
       if (paymentMethod === "wallet") {
         const walletResponse = await fetch(`${apiUrl}/api/wallets/purchase`, {
@@ -147,7 +148,6 @@ export function PaymentModal({
         throw new Error("The order could not be priced securely. Please try again.");
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
       const initializeResponse = await fetch(`${apiUrl}/api/payments/paystack/initialize`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
