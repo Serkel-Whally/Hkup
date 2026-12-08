@@ -351,7 +351,7 @@ router.get('/reports/financial', async (req, res) => {
       currency: 'GHS',
       range: { from: start.toISOString(), to: end.toISOString() },
       totals: { ...totals, netCollected: totals.grossCollected - totals.refunds },
-      daily: rows.map(row => ({ date: row._id, ...row, netCollected: row.grossCollected - row.refunds })),
+      daily: rows.map(row => ({ ...row, netCollected: row.grossCollected - row.refunds })),
       note: 'Gross collections are based on paid order records. Refunds are based on completed refund records plus legacy fully-refunded orders; this is not a bank settlement or provider wallet reconciliation report.',
     });
   } catch (err) {
