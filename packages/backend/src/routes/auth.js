@@ -7,6 +7,7 @@ const { createNotification } = require('../services/notifications');
 const { normalizeGhanaPhone } = require('../utils/phone');
 const { createPasswordResetToken, hashPasswordResetToken } = require('../utils/passwordReset');
 const { sendPasswordResetEmail } = require('../services/email');
+const { setSessionCookie, clearSessionCookie } = require('../middleware/session');
 
 const router = express.Router();
 const JWT_EXPIRES_IN = '7d';
@@ -37,6 +38,7 @@ router.post('/register', async (req, res) => {
       phone: typeof phone === 'string' ? phone.trim().slice(0, 20) : '',
     });
     const token = signToken(user);
+    setSessionCookie(res, req, token);
     try {
       await createNotification({
         userId: user._id,
@@ -67,6 +69,7 @@ router.post('/login', async (req, res) => {
     const ok = user && await bcrypt.compare(String(password), user.passwordHash || '');
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
     const token = signToken(user);
+    setSessionCookie(res, req, token);
     return res.json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
       token,
@@ -194,6 +197,7 @@ router.patch('/profile', requireAuth, async (req, res) => {
 router.post('/logout', requireAuth, async (req, res) => {
   try {
     await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+    clearSessionCookie(res, req);
     return res.json({ ok: true });
   } catch (err) {
     console.error('Logout error:', err.message || err);
