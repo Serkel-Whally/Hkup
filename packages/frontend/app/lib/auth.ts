@@ -81,3 +81,25 @@ export async function completePasswordReset(token: string, password: string): Pr
   if (!response.ok) throw new Error(data.error || "Unable to reset your password.");
   return data as { message: string };
 }
+
+
+/**
+ * Accept only same-origin destinations inside authenticated customer areas.
+ * Prevents open redirects and loops back to login or other public pages.
+ */
+export function getSafeNextPath(candidate: string | null | undefined): string {
+  if (!candidate || typeof window === "undefined") return "/dashboard";
+  try {
+    const destination = new URL(candidate, window.location.origin);
+    if (destination.origin !== window.location.origin) return "/dashboard";
+    const path = destination.pathname;
+    const protectedRoots = [
+      "/dashboard", "/checkout", "/payment", "/transactions",
+      "/wallet", "/profile", "/settings", "/notifications",
+    ];
+    const allowed = protectedRoots.some((root) => path === root || path.startsWith(root + "/"));
+    return allowed ? destination.pathname + destination.search + destination.hash : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
