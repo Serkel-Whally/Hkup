@@ -28,10 +28,16 @@ function createRateLimiter({ windowMs, max, message = 'Too many requests. Please
 
     bucket.count += 1;
     requestCount += 1;
-    if (requestCount % 100 === 0 || buckets.size > 10000) {
-      for (const [entryKey, entry] of buckets) {
-        if (entry.resetAt <= now || buckets.size > 10000) buckets.delete(entryKey);
-        if (buckets.size <= 8000) break;
+    if (requestCount % 100 === 0) {
+      if (buckets.size > 10000) {
+        for (const entryKey of buckets.keys()) {
+          buckets.delete(entryKey);
+          if (buckets.size <= 8000) break;
+        }
+      } else {
+        for (const [entryKey, entry] of buckets) {
+          if (entry.resetAt <= now) buckets.delete(entryKey);
+        }
       }
     }
 
