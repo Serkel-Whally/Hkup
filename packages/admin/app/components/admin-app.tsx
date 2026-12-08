@@ -17,7 +17,7 @@ type WalletAdjustmentRecord = { _id: string; adjustmentReference: string; userId
 type SecurityAlertRecord = { _id: string; fingerprint: string; type: string; severity: string; title: string; description: string; entityType: string; entityId?: string; active: boolean; firstSeenAt: string; lastSeenAt: string };
 type WalletDiscrepancy = { userId: string; balancePesewas: number; ledgerBalancePesewas: number; differencePesewas: number; issue: string };
 type ReconciliationFinding = { reference?: string; orderId?: string; amount: number };
-type ReconciliationData = { generatedAt: string; walletAccountsChecked: number; walletDiscrepanciesOnFirstPage: number; stalePendingPayments: Array<{ reference: string; amount: number; createdAt: string }>; completedFundingMissingLedger: Array<{ reference: string; amount: number }>; unresolvedPaystackRefunds: Array<{ refundReference: string; status: string; orderId: string }>; paidOrdersMissingPaymentRecord: Array<{ orderId: string; amount: number }> };
+type ReconciliationData = { generatedAt: string; walletAccountsChecked: number; walletDiscrepancies: number; stalePendingPayments: Array<{ reference: string; amount: number; createdAt: string }>; completedFundingMissingLedger: Array<{ reference: string; amount: number }>; unresolvedPaystackRefunds: Array<{ refundReference: string; status: string; orderId: string }>; paidOrdersMissingPaymentRecord: Array<{ orderId: string; amount: number }> };
 type RefundRecord = {
   _id: string; refundReference: string; orderId: string; userId?: { name?: string; email?: string } | string;
   amountPesewas: number; currency: string; method: "PAYSTACK" | "WALLET"; status: string; reason: string;
