@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { login } from "@/app/lib/auth";
+import { getSafeNextPath, login } from "@/app/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,8 +28,7 @@ export default function LoginPage() {
     try {
       await login({ email: trimmedEmail, password });
       const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
-      router.replace(safeNext);
+      router.replace(getSafeNextPath(requestedNext));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to log in.");
     } finally {
