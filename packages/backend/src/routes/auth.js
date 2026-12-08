@@ -209,6 +209,7 @@ router.get('/me', requireAuth, (req, res) => {
       name: req.user.name,
       phone: req.user.phone,
       roles: req.user.roles,
+      adminPermissions: req.user.adminPermissions || [],
     },
   });
 });
