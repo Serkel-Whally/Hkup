@@ -1,2 +1,5 @@
+# Backend origin used by the Next.js server-side rewrite. Do not expose secrets here.
+BACKEND_URL=http://localhost:5000
+# Legacy fallback for the Next.js rewrite configuration.
 NEXT_PUBLIC_API_URL=http://localhost:5000
 NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY=pk_test_your_real_key
