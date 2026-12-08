@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { initializeTransaction, verifyTransaction } = require('../services/paystack');
 const Order = require('../models/Order');
 const WalletTransaction = require('../models/WalletTransaction');
+const Refund = require('../models/Refund');
 const { ensurePaymentRecord, settlePayment } = require('../services/payments');
 const { settleWalletFunding } = require('../services/wallet');
 const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
