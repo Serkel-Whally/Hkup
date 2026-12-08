@@ -5,6 +5,10 @@ const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const WalletAccount = require('../models/WalletAccount');
 const WalletLedger = require('../models/WalletLedger');
+const WalletAdjustment = require('../models/WalletAdjustment');
+const SecurityAlert = require('../models/SecurityAlert');
+const WalletTransaction = require('../models/WalletTransaction');
+const User = require('../models/User');
 const { requireAuth, requireAdminPermission } = require('../middleware/auth');
 const { recordAdminAudit } = require('../services/adminAudit');
 const { createRefund, fetchRefund, fetchRefundByReference } = require('../services/paystack');
@@ -397,6 +401,312 @@ router.post('/refunds/:refundId/reconcile', requireAdminPermission('finance:refu
   } catch (error) {
     console.error('Refund reconciliation error:', error);
     return res.status(502).json({ error: 'Unable to reconcile refund with Paystack' });
+  }
+});
+
+
+function toAdjustmentPesewas(amount) {
+  const value = Number(amount);
+  const pesewas = Math.round(value * 100);
+  if (!Number.isFinite(value) || value <= 0 || !Number.isSafeInteger(pesewas)
+    || Math.abs(value - pesewas / 100) > 1e-8) throw new Error('Adjustment amount must be positive with up to two decimal places');
+  return pesewas;
+}
+
+async function walletReconciliationPage(page = 1, limit = 100) {
+  const safePage = Math.max(1, Math.min(100000, Number.parseInt(page, 10) || 1));
+  const safeLimit = Math.max(1, Math.min(200, Number.parseInt(limit, 10) || 100));
+  const [accounts, total] = await Promise.all([
+    WalletAccount.find().sort({ updatedAt: -1 }).skip((safePage - 1) * safeLimit).limit(safeLimit).lean(),
+    WalletAccount.countDocuments(),
+  ]);
+  const ids = accounts.map((account) => account.userId);
+  const ledgerTotals = ids.length ? await WalletLedger.aggregate([
+    { $match: { userId: { $in: ids } } },
+    { $sort: { createdAt: 1, _id: 1 } },
+    { $group: {
+      _id: '$userId',
+      credits: { $sum: { $cond: [{ $eq: ['$direction', 'CREDIT'] }, '$amountPesewas', 0] } },
+      debits: { $sum: { $cond: [{ $eq: ['$direction', 'DEBIT'] }, '$amountPesewas', 0] } },
+      lastBalance: { $last: '$balanceAfterPesewas' },
+      lastEntryAt: { $last: '$createdAt' },
+    } },
+  ]) : [];
+  const totalsByUser = new Map(ledgerTotals.map((row) => [String(row._id), row]));
+  const discrepancies = accounts.flatMap((account) => {
+    const ledger = totalsByUser.get(String(account.userId));
+    const expected = Number(ledger?.credits || 0) - Number(ledger?.debits || 0);
+    const stored = Number(account.balancePesewas || 0);
+    const snapshot = ledger?.lastBalance === undefined ? null : Number(ledger.lastBalance);
+    if (expected === stored && (snapshot === null || snapshot === expected)) return [];
+    return [{
+      userId: String(account.userId), balancePesewas: stored,
+      ledgerBalancePesewas: expected, lastLedgerSnapshotPesewas: snapshot,
+      differencePesewas: stored - expected, updatedAt: account.updatedAt,
+      lastEntryAt: ledger?.lastEntryAt || null,
+      issue: stored !== expected ? 'ACCOUNT_BALANCE_DIFFERS_FROM_LEDGER' : 'LAST_LEDGER_SNAPSHOT_MISMATCH',
+    }];
+  });
+  return {
+    page: safePage, limit: safeLimit, totalAccounts: total,
+    pages: Math.ceil(total / safeLimit), checked: accounts.length,
+    discrepancyCount: discrepancies.length, discrepancies,
+  };
+}
+
+router.get('/wallet-adjustments', requireAdminPermission('finance:read'), async (req, res) => {
+  try {
+    const status = String(req.query.status || '').toUpperCase();
+    const filter = ['REQUESTED', 'APPLIED', 'REJECTED'].includes(status) ? { status } : {};
+    const adjustments = await WalletAdjustment.find(filter)
+      .populate('userId', 'name email phone').populate('requestedBy', 'name email')
+      .populate('approvedBy', 'name email').sort({ requestedAt: -1 }).limit(100).lean();
+    return res.json({ adjustments });
+  } catch (error) {
+    console.error('Wallet adjustment list error:', error);
+    return res.status(500).json({ error: 'Unable to load wallet adjustments' });
+  }
+});
+
+router.post('/wallet-adjustments', requireAdminPermission('finance:wallet:adjust:request'), async (req, res) => {
+  const session = await mongoose.startSession();
+  try {
+    const customerId = String(req.body?.customerId || '');
+    const direction = String(req.body?.direction || '').toUpperCase();
+    const reason = String(req.body?.reason || '').trim();
+    if (!mongoose.isValidObjectId(customerId) || !['CREDIT', 'DEBIT'].includes(direction)
+      || reason.length < 8 || reason.length > 500) {
+      return res.status(400).json({ error: 'A valid customer, CREDIT/DEBIT direction and reason of 8–500 characters are required' });
+    }
+    const amountPesewas = toAdjustmentPesewas(req.body?.amount);
+    let adjustment;
+    await session.withTransaction(async () => {
+      const customer = await User.findById(customerId).session(session);
+      if (!customer || !(customer.roles || []).includes('User') || (customer.roles || []).includes('Admin')) {
+        const error = new Error('A customer account is required'); error.statusCode = 404; throw error;
+      }
+      const adjustmentReference = 'CLDADJ-' + require('crypto').randomUUID().replace(/-/g, '').slice(0, 24);
+      const [created] = await WalletAdjustment.create([{
+        adjustmentReference, userId: customer._id, direction, amountPesewas,
+        currency: 'GHS', reason, requestedBy: req.user._id,
+      }], { session });
+      await recordAdminAudit({
+        actor: req.user, action: 'WALLET_ADJUSTMENT_REQUESTED', entityType: 'wallet',
+        entityId: adjustmentReference,
+        details: { customerId: String(customer._id), direction, amount: amountPesewas / 100, reason },
+        outcome: 'RECORDED', session,
+      });
+      adjustment = created;
+    });
+    return res.status(201).json({ adjustment });
+  } catch (error) {
+    console.error('Wallet adjustment request error:', error);
+    return res.status(error.statusCode || 500).json({ error: error.statusCode ? error.message : 'Unable to request wallet adjustment' });
+  } finally {
+    await session.endSession();
+  }
+});
+
+router.post('/wallet-adjustments/:adjustmentId/approve', requireAdminPermission('finance:wallet:adjust:approve'), async (req, res) => {
+  const session = await mongoose.startSession();
+  try {
+    let adjustment;
+    await session.withTransaction(async () => {
+      adjustment = await WalletAdjustment.findById(req.params.adjustmentId).session(session);
+      if (!adjustment) { const error = new Error('Wallet adjustment not found'); error.statusCode = 404; throw error; }
+      if (adjustment.status !== 'REQUESTED') { const error = new Error('Only requested adjustments can be approved'); error.statusCode = 409; throw error; }
+      if (String(adjustment.requestedBy) === String(req.user._id)) { const error = new Error('A different administrator must approve this adjustment'); error.statusCode = 403; throw error; }
+      let account = await WalletAccount.findOne({ userId: adjustment.userId }).session(session);
+      if (!account && adjustment.direction === 'DEBIT') {
+        const error = new Error('The customer wallet has no available balance'); error.statusCode = 409; throw error;
+      }
+      if (!account) {
+        const [created] = await WalletAccount.create([{ userId: adjustment.userId, currency: adjustment.currency, balancePesewas: 0 }], { session });
+        account = created;
+      }
+      const balanceFilter = { _id: account._id };
+      if (adjustment.direction === 'DEBIT') balanceFilter.balancePesewas = { $gte: adjustment.amountPesewas };
+      const balanceAfter = await WalletAccount.findOneAndUpdate(balanceFilter, {
+        $inc: { balancePesewas: adjustment.direction === 'CREDIT' ? adjustment.amountPesewas : -adjustment.amountPesewas },
+        $set: { currency: adjustment.currency, updatedAt: new Date() },
+      }, { new: true, session });
+      if (!balanceAfter) { const error = new Error('Insufficient wallet balance; no adjustment was applied'); error.statusCode = 409; throw error; }
+      await WalletLedger.create([{
+        reference: adjustment.adjustmentReference + '-LEDGER', userId: adjustment.userId,
+        type: 'ADJUSTMENT', direction: adjustment.direction, amountPesewas: adjustment.amountPesewas,
+        balanceAfterPesewas: balanceAfter.balancePesewas, currency: adjustment.currency,
+        description: 'Approved admin adjustment: ' + adjustment.reason,
+      }], { session });
+      adjustment.status = 'APPLIED';
+      adjustment.approvedBy = req.user._id;
+      adjustment.approvedAt = new Date();
+      adjustment.appliedAt = new Date();
+      await adjustment.save({ session });
+      await recordAdminAudit({
+        actor: req.user, action: 'WALLET_ADJUSTMENT_APPLIED', entityType: 'wallet',
+        entityId: adjustment.adjustmentReference,
+        details: { customerId: String(adjustment.userId), direction: adjustment.direction,
+          amount: adjustment.amountPesewas / 100, currency: adjustment.currency,
+          requestedBy: String(adjustment.requestedBy), reason: adjustment.reason },
+        outcome: 'SUCCEEDED', session,
+      });
+    });
+    return res.json({ adjustment, message: 'Wallet adjustment applied and recorded in the ledger.' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ error: error.statusCode ? error.message : 'Unable to approve wallet adjustment' });
+  } finally {
+    await session.endSession();
+  }
+});
+
+router.post('/wallet-adjustments/:adjustmentId/reject', requireAdminPermission('finance:wallet:adjust:approve'), async (req, res) => {
+  const session = await mongoose.startSession();
+  try {
+    const reason = String(req.body?.reason || '').trim();
+    if (reason.length < 8 || reason.length > 500) return res.status(400).json({ error: 'A rejection reason of 8–500 characters is required' });
+    let adjustment;
+    await session.withTransaction(async () => {
+      adjustment = await WalletAdjustment.findById(req.params.adjustmentId).session(session);
+      if (!adjustment) { const error = new Error('Wallet adjustment not found'); error.statusCode = 404; throw error; }
+      if (adjustment.status !== 'REQUESTED') { const error = new Error('Only requested adjustments can be rejected'); error.statusCode = 409; throw error; }
+      if (String(adjustment.requestedBy) === String(req.user._id)) { const error = new Error('A different administrator must reject this adjustment'); error.statusCode = 403; throw error; }
+      adjustment.status = 'REJECTED';
+      adjustment.approvedBy = req.user._id;
+      adjustment.approvedAt = new Date();
+      adjustment.rejectionReason = reason;
+      await adjustment.save({ session });
+      await recordAdminAudit({
+        actor: req.user, action: 'WALLET_ADJUSTMENT_REJECTED', entityType: 'wallet',
+        entityId: adjustment.adjustmentReference,
+        details: { customerId: String(adjustment.userId), reason, requestedBy: String(adjustment.requestedBy) },
+        outcome: 'RECORDED', session,
+      });
+    });
+    return res.json({ adjustment, message: 'Wallet adjustment rejected.' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ error: error.statusCode ? error.message : 'Unable to reject wallet adjustment' });
+  } finally {
+    await session.endSession();
+  }
+});
+
+router.get('/reconciliation/wallets', requireAdminPermission('finance:reconcile'), async (req, res) => {
+  try {
+    const result = await walletReconciliationPage(req.query.page, req.query.limit);
+    return res.json(result);
+  } catch (error) {
+    console.error('Wallet reconciliation error:', error);
+    return res.status(500).json({ error: 'Unable to reconcile wallet ledger balances' });
+  }
+});
+
+router.get('/reconciliation/summary', requireAdminPermission('finance:reconcile'), async (_req, res) => {
+  try {
+    const staleSince = new Date(Date.now() - 30 * 60 * 1000);
+    const refundSince = new Date(Date.now() - 60 * 60 * 1000);
+    const [stalePayments, missingFundingLedger, unresolvedRefunds, paidOrdersMissingPayment, walletPage] = await Promise.all([
+      Payment.find({ status: 'PENDING', createdAt: { $lt: staleSince } }).select('reference amount currency createdAt purpose').sort({ createdAt: 1 }).limit(50).lean(),
+      WalletTransaction.find({ status: 'COMPLETED' }).select('reference userId amount currency completedAt').sort({ completedAt: -1 }).limit(200).lean(),
+      Refund.find({ method: 'PAYSTACK', status: { $in: ['UNKNOWN', 'NEEDS_ATTENTION', 'PENDING', 'PROCESSING'] }, requestedAt: { $lt: refundSince } })
+        .select('refundReference orderId amountPesewas status requestedAt').sort({ requestedAt: 1 }).limit(50).lean(),
+      Order.find({ paymentStatus: 'PAID', paymentMethod: { $not: /^wallet$/i } }).select('orderId amount createdAt').sort({ createdAt: -1 }).limit(200).lean(),
+      walletReconciliationPage(1, 200),
+    ]);
+    const references = missingFundingLedger.map((item) => item.reference);
+    const ledgerRefs = references.length ? await WalletLedger.find({ reference: { $in: references } }).distinct('reference') : [];
+    const ledgerSet = new Set(ledgerRefs);
+    const missingFunding = missingFundingLedger.filter((item) => !ledgerSet.has(item.reference));
+    const orderRefs = paidOrdersMissingPayment.map((item) => item.orderId);
+    const successfulPayments = orderRefs.length ? await Payment.find({ reference: { $in: orderRefs }, status: 'SUCCESS', purpose: 'ORDER_PAYMENT' }).distinct('reference') : [];
+    const paymentSet = new Set(successfulPayments);
+    const missingPayments = paidOrdersMissingPayment.filter((item) => !paymentSet.has(item.orderId));
+    return res.json({
+      generatedAt: new Date(), walletAccountsChecked: walletPage.checked,
+      walletDiscrepanciesOnFirstPage: walletPage.discrepancyCount,
+      stalePendingPayments: stalePayments, completedFundingMissingLedger: missingFunding,
+      unresolvedPaystackRefunds: unresolvedRefunds, paidOrdersMissingPaymentRecord: missingPayments,
+      note: 'Read-only checks only. No balances, payment records, orders or refunds are changed by reconciliation.',
+    });
+  } catch (error) {
+    console.error('Financial reconciliation summary error:', error);
+    return res.status(500).json({ error: 'Unable to build financial reconciliation summary' });
+  }
+});
+
+router.post('/security/scan', requireAdminPermission('security:read'), async (req, res) => {
+  try {
+    const now = new Date();
+    const paymentStale = new Date(now.getTime() - 30 * 60 * 1000);
+    const refundStale = new Date(now.getTime() - 60 * 60 * 1000);
+    const failedSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const [stalePayments, failedPaymentGroups, stuckRefunds, unknownOrders, walletPage] = await Promise.all([
+      Payment.find({ status: 'PENDING', createdAt: { $lt: paymentStale } }).limit(100).lean(),
+      Payment.aggregate([
+        { $match: { status: 'FAILED', createdAt: { $gte: failedSince } } },
+        { $group: { _id: '$userId', count: { $sum: 1 }, lastFailure: { $max: '$createdAt' } } },
+        { $match: { count: { $gte: 5 } } }, { $limit: 100 },
+      ]),
+      Refund.find({ status: { $in: ['UNKNOWN', 'NEEDS_ATTENTION', 'PENDING', 'PROCESSING'] }, requestedAt: { $lt: refundStale } }).limit(100).lean(),
+      Order.find({ fulfillmentStatus: 'UNKNOWN', updatedAt: { $lt: new Date(now.getTime() - 15 * 60 * 1000) } }).limit(100).lean(),
+      walletReconciliationPage(1, 200),
+    ]);
+    const signals = [];
+    for (const payment of stalePayments) signals.push({
+      fingerprint: 'stale-payment:' + payment.reference, type: 'STALE_PENDING_PAYMENT', severity: 'MEDIUM',
+      title: 'Payment pending for over 30 minutes', description: 'Payment ' + payment.reference + ' remains pending. Verify its Paystack status before taking action.',
+      entityType: 'payment', entityId: payment.reference,
+    });
+    for (const group of failedPaymentGroups) signals.push({
+      fingerprint: 'repeated-failed-payments:' + group._id, type: 'REPEATED_FAILED_PAYMENTS', severity: 'HIGH',
+      title: 'Repeated failed payment attempts', description: 'This customer has ' + group.count + ' failed payment attempts in the last 24 hours.',
+      entityType: 'customer', entityId: String(group._id),
+    });
+    for (const refund of stuckRefunds) signals.push({
+      fingerprint: 'stuck-refund:' + refund.refundReference, type: 'REFUND_NEEDS_REVIEW', severity: refund.status === 'UNKNOWN' ? 'HIGH' : 'MEDIUM',
+      title: 'Refund requires reconciliation', description: 'Refund ' + refund.refundReference + ' is ' + refund.status + ' and has remained unresolved for over one hour.',
+      entityType: 'refund', entityId: refund.refundReference,
+    });
+    for (const order of unknownOrders) signals.push({
+      fingerprint: 'unknown-fulfillment:' + order.orderId, type: 'UNKNOWN_FULFILLMENT', severity: 'HIGH',
+      title: 'Data delivery outcome is uncertain', description: 'Order ' + order.orderId + ' has an UNKNOWN provider outcome. Do not submit it again before reconciliation.',
+      entityType: 'order', entityId: order.orderId,
+    });
+    for (const discrepancy of walletPage.discrepancies) signals.push({
+      fingerprint: 'wallet-ledger-mismatch:' + discrepancy.userId, type: 'WALLET_LEDGER_MISMATCH', severity: 'CRITICAL',
+      title: 'Wallet balance differs from ledger', description: 'Stored balance and ledger totals differ by ' + discrepancy.differencePesewas + ' pesewas.',
+      entityType: 'wallet', entityId: discrepancy.userId,
+    });
+    const fingerprints = signals.map((signal) => signal.fingerprint);
+    for (const signal of signals) {
+      await SecurityAlert.findOneAndUpdate({ fingerprint: signal.fingerprint }, {
+        $set: { ...signal, active: true, lastSeenAt: now, resolvedAt: null },
+        $setOnInsert: { firstSeenAt: now, occurrences: 1 },
+      }, { upsert: true, new: true });
+    }
+    await SecurityAlert.updateMany(
+      { active: true, fingerprint: { $nin: fingerprints } },
+      { $set: { active: false, resolvedAt: now } },
+    );
+    await recordAdminAudit({
+      actor: req.user, action: 'SECURITY_SCAN_COMPLETED', entityType: 'security',
+      entityId: 'security-scan', details: { signalsDetected: signals.length },
+      outcome: 'RECORDED',
+    });
+    const alerts = await SecurityAlert.find({ active: true }).sort({ severity: -1, lastSeenAt: -1 }).limit(200).lean();
+    return res.json({ generatedAt: now, scannedSignals: signals.length, alerts });
+  } catch (error) {
+    console.error('Security scan error:', error);
+    return res.status(500).json({ error: 'Unable to complete security scan' });
+  }
+});
+
+router.get('/security/alerts', requireAdminPermission('security:read'), async (_req, res) => {
+  try {
+    const alerts = await SecurityAlert.find().sort({ active: -1, lastSeenAt: -1 }).limit(200).lean();
+    const activeCount = alerts.filter((alert) => alert.active).length;
+    return res.json({ alerts, activeCount });
+  } catch (error) {
+    return res.status(500).json({ error: 'Unable to load security alerts' });
   }
 });
 
