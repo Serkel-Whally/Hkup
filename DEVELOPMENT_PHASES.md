@@ -1,490 +1,175 @@
 # CelluLite Data — Development Phases Roadmap
 
-This document outlines the 6-phase development plan for the CelluLite Data platform as defined in `plan.md`.
+Last audited and updated: 2026-12-08  
+Source of truth: `plan.md`  
+Current state: **MVP implementation in progress; production launch blocked by integration verification and hardening.**
 
-## Project Overview
+This roadmap records implementation evidence separately from live-provider verification. A checked item means code or a build/test exists; it does not mean the live workflow has been proven.
 
-**CelluLite Data** is a Ghana-focused mobile data bundle platform. The project consists of:
-- **Customer Platform**: Where users browse, purchase, and manage data bundles
-- **Admin Platform**: Where staff manage bundles, orders, payments, customers, and operations
-- **Backend API**: Express.js + MongoDB handling all business logic, payments, and provider integration
+## Product architecture
 
----
+- [x] Customer application in `packages/frontend`
+- [x] Separate administration application in `packages/admin`
+- [x] Express/MongoDB API in `packages/backend`
+- [x] Keep admin source out of the customer frontend
+- [x] Ghana-focused MTN, Telecel and AirtelTigo bundle catalogue
 
-## Phase 1 — Foundation 🔄 (In Progress)
+## Phase 1 — Foundation
 
-**Focus**: Core infrastructure, authentication, and database setup
+### Implemented
+- [x] Monorepo and Next.js/Express application structure
+- [x] MongoDB/Mongoose data models
+- [x] Customer registration, login, logout and password reset flow
+- [x] JWT validation and token-version invalidation
+- [x] Admin authentication, provisioning and role checks
+- [x] Finance permission guards and delegated staff permissions
+- [x] Customer-owned order, wallet and support-ticket access checks
+- [x] CORS allowlist configuration
+- [x] API security response headers
+- [x] In-process rate limits on login, registration, password recovery, reset and payment initialization/verification
 
-### Objectives
-- [x] Project setup (monorepo, Next.js + Express.js)
-- [x] Design system (Tailwind CSS, components)
-- [x] Basic authentication (JWT, login/signup)
-- [x] Database schema (MongoDB with Mongoose)
-- [x] User models and profiles
-- [x] Admin authentication foundation (admin-only login and provisioning)
-- [x] Permission-scoped finance API guards and audited staff permission assignment (`finance:read`, refund request, approval and processing)
+### Remaining
+- [ ] Move rate-limit counters to a shared store before running multiple backend instances
+- [ ] Review browser token storage and move to a hardened session strategy
+- [ ] Formal CSRF/XSS review for the customer and admin web applications
+- [ ] Configure and test GitHub branch protection and required checks
 
-### Deliverables
-- Working authentication system
-- User registration and login
-- Protected API endpoints
-- JWT token management
-- Basic user profile schema
+## Phase 2 — Customer application
 
-### Current Status
-🔄 **In Progress** — Customer authentication and protected endpoints are implemented. Admin login/provisioning and admin-only route protection exist; permission-scoped finance guards and administrator-controlled staff permission assignment now exist; final production configuration remains incomplete.
+### Implemented
+- [x] Landing, login and signup pages
+- [x] Dashboard and bundle browsing
+- [x] Checkout and recipient phone validation
+- [x] Transaction list and transaction details
+- [x] Wallet balance, funding and ledger views
+- [x] Profile overview and Settings → Account editing
+- [x] Support centre and authenticated customer tickets
+- [x] In-app notifications
+- [x] Privacy and terms pages
+- [x] Public bundle browsing with authenticated purchase flow
 
----
+### Remaining
+- [ ] Finish all account preference actions
+- [ ] Add customer receipt generation and download/share
+- [ ] Complete notification preferences and delivery channels
+- [ ] Add optional support attachments
+- [ ] Perform automated and manual route/link click-through tests
+- [ ] Test desktop and tablet layouts without regressing the approved mobile layouts
 
-## Phase 2 — Customer UI 🔄 (In Progress)
+## Phase 3 — Backend commerce and finance
 
-**Focus**: Building all customer-facing pages and flows
+### Implemented in code
+- [x] Bundle catalogue model and active-bundle listing
+- [x] Order creation, customer ownership and idempotency
+- [x] Separate order, payment and fulfillment states
+- [x] Paystack initialization, verification and signed webhook handling
+- [x] Structured payment records
+- [x] Wallet funding and integer-pesewa balance ledger
+- [x] Atomic wallet-funded purchases
+- [x] Refund request, approval and reconciliation foundations
+- [x] Dual-control audited wallet adjustments
+- [x] Financial reconciliation and persisted security alerts
+- [x] Data Mines and Techlink adapter/callback foundations
+- [x] In-app order/payment notifications
 
-### Objectives
-- [x] Landing page
-- [x] Dashboard (shell structure in place)
-- [x] Buy Data page (network and bundle selection)
-- [x] Checkout form (recipient number, payment methods)
-- [x] Profile page (basic structure)
-- [x] Transactions page (list of orders)
-- [x] Transaction details page
-- [x] Wallet page (balance, funding)
-- [x] Wallet funding flow
+### Not yet production-verified
+- [ ] Paystack live/test-mode end-to-end funding and order payment with deployed webhook
+- [ ] Data Mines and Techlink delivery with valid credentials, real product mappings and provider balances
+- [ ] Provider success, failure, timeout and unknown-outcome recovery tests
+- [ ] MongoDB transaction execution against the deployed Atlas topology
+- [ ] Paystack refund settlement and signed refund status events
+- [ ] Legacy payment-record backfill and full provider settlement reconciliation
 
-### Key Pages to Complete
-| Page | Status | Note |
-|------|--------|------|
-| Landing | ✅ Complete | Live and styled |
-| Login | ✅ Complete | Functional with auth |
-| Signup | ✅ Complete | Full registration flow |
-| Dashboard | ✅ Complete | Loads account context, bundles, orders, and wallet balance |
-| Buy Data | ✅ Mostly Complete | Network/bundle selection works |
-| Checkout | ✅ Complete | Recipient and payment selection with server-side payment verification |
-| Profile / Settings | ✅ Complete | Profile overview is separate; account details are editable under Settings → Account |
-| Transactions | ✅ Complete | Loads the signed-in customer's orders from the backend |
-| Transaction Details | ✅ Complete | Shows an owned order and its payment/delivery status |
-| Wallet | 🔄 Partial | Spendable balance, funding history, purchase ledger and wallet checkout are implemented; audited admin adjustments and refund ledger entries are available; live financial reconciliation remains |
+## Phase 4 — Administration application
 
-### What's Left
-- [x] Move personal-information editing into Settings → Account
-- [ ] Complete remaining account preference actions
-- [ ] Validate Paystack funding and order flows with configured provider credentials and deployed webhook
-- [x] Add atomic wallet purchase debits and a transaction ledger
-- [x] Add wallet refund credits and controlled Paystack refund workflow
-- [x] Add dual-control audited administrative wallet adjustments
-- [x] Add read-only wallet/payment/refund reconciliation checks
-- [x] Add persisted security alerts for stale payments, repeated failures, uncertain fulfillment/refunds and wallet ledger mismatches
+### Implemented
+- [x] Separate admin application and authentication
+- [x] Overview dashboard
+- [x] Order and customer management
+- [x] Bundle catalogue and provider mapping
+- [x] Provider monitoring foundations
+- [x] Payment history (read-only)
+- [x] Wallet inspection and ledger history
+- [x] Refund request/approval workflow
+- [x] Dual-control wallet adjustments
+- [x] Staff permissions
+- [x] Finance reconciliation and security alerts
+- [x] Support ticket inbox and replies
+- [x] Audit-history foundations and reports
 
----
+### Remaining
+- [ ] Dedicated network management screen and API
+- [ ] Secure provider configuration interface (secrets must remain server-side)
+- [ ] Admin announcements and broadcast management
+- [ ] Dedicated system settings
+- [ ] Improve order timeline and pricing controls
+- [ ] Expand audit coverage to all sensitive admin and system mutations
+- [ ] Verify admin provisioning and sign-in in the deployed environment
 
-## Phase 3 — Backend Commerce 🔄 (Partially Implemented)
+## Phase 5 — Operational features
 
-**Focus**: Core business logic for orders, payments, and wallets
+- [ ] Generate printable/downloadable/shareable receipts
+- [ ] Email notifications for important account, payment and order events
+- [ ] Push notifications
+- [ ] Optional SMS/WhatsApp notifications after provider selection and cost review
+- [ ] Admin announcements and customer broadcasts
+- [ ] Expense and provider-cost reporting
+- [ ] Scheduled financial reconciliation and security scans
+- [ ] Provider settlement reconciliation
+- [ ] Broader immutable system audit events
 
-### Objectives
-- [x] Bundle database (Plan model exists)
-- [x] Network management (structure ready)
-- [x] Order creation, ownership, idempotency and customer history; advanced lifecycle verification remains
-- [x] Paystack initialization, verification, signed webhook, and structured Payment records
-- [x] Wallet funding credits, purchase debits, approved refunds and dual-control admin adjustments use integer-pesewa balances and ledger entries
-- [x] Payment verification (Paystack webhook processing)
-- [~] Data Mines and Techlink integration foundations exist; live credentials and delivery tests remain
-- [~] Payment-to-fulfillment workflow and provider callbacks exist; full live end-to-end verification remains
+## Phase 6 — Security, quality and production readiness
 
-### Current Implementation
-- ✅ `/api/bundles` — List and create active bundles
-- ✅ `/api/orders` — Create orders and serve authenticated history/details
-- ✅ `/api/auth` — Registration, login, logout
-- ✅ `/api/payments/paystack/webhook` — Verifies Paystack signatures and settles matching order or wallet funding
-- ✅ `/api/wallets` — Authenticated spendable balance, funding initialization/verification, ledger history and atomic wallet-funded data purchases
-- 🔄 `WalletAccount` + `WalletLedger` — Integer pesewa balances, idempotent entries, transactional updates and one-time migration of historical completed funding
-- ✅ `Payment` model and payment service — Separate order-payment and wallet-funding records with reference, amount, currency, provider, status and verification timestamps
-- 🔄 `/api/admin/payments` — Admin-only, read-only payment history with customer details, status/type filters and pagination
-- 🔄 `/api/admin/finance/refunds` — Permission-scoped refund requests, separate-admin approval, Paystack submission, signed status webhooks and reconciliation; live provider workflow remains unverified
-- 🔄 `/api/admin/finance/wallet-adjustments` — Dual-control credit/debit requests; approval atomically updates account, immutable ledger, adjustment state and audit record
-- 🔄 `/api/admin/finance/reconciliation/*` — Read-only wallet balance/ledger, stale payment, funding-ledger, refund and paid-order/payment checks
-- 🔄 `/api/admin/finance/security/*` — On-demand persisted anomaly scans for stale payments, repeated failed attempts, unresolved refunds, uncertain fulfillment and wallet mismatches
-- 🔄 `/api/admin/administrators/:id/permissions` — Audited delegated finance permission assignment; full Admin role retains unrestricted access
+### Implemented foundations
+- [x] JWT verification on protected backend routes
+- [x] CORS origin allowlist
+- [x] Defensive API security headers (CSP, frame, MIME, referrer and permissions policies)
+- [x] Sensitive-endpoint rate limiting
+- [x] Input validation on key authentication, checkout, support and finance operations
+- [x] Automated backend test workflow
+- [x] Frontend and admin build workflows
 
-### Order Processing Workflow (From plan.md section 50)
+### Important limitations
+- The current rate limiter is **in-memory and per process**. It is a first protective layer, not a distributed production limiter. Configure a shared store before scaling to multiple instances.
+- The API CSP is intentionally restrictive for JSON API responses; it is not a substitute for a separately reviewed frontend CSP.
+- A successful build does not prove route authorization, visual responsiveness, payment settlement or provider delivery.
+- Current GitHub Actions evidence includes a successful frontend build on the current branch head. Backend tests and admin build last passed on earlier commits and must be rerun against the latest branch head.
 
-```
-Customer selects bundle
-    ↓
-Enters recipient number
-    ↓
-Selects payment method
-    ↓
-Creates order (NEW → AWAITING_PAYMENT)
-    ↓
-Payment initiated
-    ↓
-Payment verified (webhook)
-    ↓
-Order becomes PAID
-    ↓
-Provider API receives request
-    ↓
-Order becomes PROCESSING
-    ↓
-Provider confirms delivery
-    ↓
-Order becomes COMPLETED
-    ↓
-Receipt generated
-    ↓
-Customer notified
-```
-
-### Database Models Needed
-- `Plan` ✅ (exists)
-- `Order` (partial)
-- `User` ✅ (exists)
-- `WalletAccount` ✅ (per-customer spendable balance stored as integer pesewas)
-- `WalletLedger` 🔄 (funding credits, purchase debits, approved wallet refund credits and dual-control adjustments)
-- `WalletAdjustment` 🔄 (reasoned credit/debit request, separate approver, applied/rejected state)
-- `SecurityAlert` 🔄 (persisted, re-scannable operational anomaly signals)
-- `Refund` 🔄 (order refund requests, approval history, Paystack references and provider status lifecycle)
-- `WalletTransaction` (Paystack funding attempts and verification history)
-- `Payment` ✅ (structured records for new order payments and wallet funding)
-- `Receipt` (needs creation)
-- `Provider` (needs creation)
-
----
-
-## Phase 4 — Admin Platform 🔄 (Partially Implemented)
-
-**Focus**: Building the administrative interface
-
-### Objectives
-- [x] Admin dashboard (overview, KPIs)
-- [x] Order management (list, filter, view details; timeline enhancements remain)
-- [x] Customer management (list, search, view profiles)
-- [x] Bundle management (catalogue creation, status and provider mapping; pricing controls need further work)
-- [ ] Network management (MTN, Telecel, AirtelTigo)
-- [~] Provider monitoring and bundle mapping exist; secure provider configuration UI remains
-- [~] Read-only payment history and filtering exist; payment actions and refunds remain disabled
-- [x] Read-only wallet management (customer balances and ledger inspection)
-- [ ] Audited wallet adjustments (still disabled pending a dedicated adjustment request/approval workflow)
-- [x] Refund request and separate-administrator approval workflow
-- [x] Paystack refund submission, signed status webhooks and provider reconciliation endpoints
-- [x] Delegated finance staff permissions and Staff access administration page
-- [x] Financial reporting includes successful partial/full refund records and legacy full refunds
-- [~] Wallet order refunds are credited to the wallet ledger; live Paystack refund settlement and webhook configuration remain unverified
-- [x] Support ticket management (inbox, replies and status changes)
-
-### Admin Navigation Structure
-```
-ADMIN SIDEBAR
-
-Overview
-
-Orders
-Customers
-Bundles
-Networks
-Providers
-
-Payments
-Wallets
-Refunds
-
-Support
-
-Announcements
-
-Reports
-Analytics
-
-Security
-Feature Access
-
-Settings
-```
-
-### Current Status
-
-🔄 **Partially Implemented** — The separate admin application, administrator authentication, overview, order/customer/bundle operations, provider monitoring and mapping, support inbox, reports, and audit-history foundations exist. A read-only payment history screen and API now exist. Read-only wallet administration now shows customer balances and wallet ledger history. Refund requests require a separate administrator to approve; wallet-paid order refunds credit the customer wallet transactionally, while Paystack refunds are submitted and finalized only after signed provider status events or reconciliation. Refund reservations prevent cumulative partial refunds from exceeding the paid order amount. Finance endpoints use explicit permission guards, and critical refund mutations write audit records in the same MongoDB transaction. Live Paystack refund processing and webhook configuration remain unverified. Dual-control wallet adjustments, administrator permission assignment, read-only financial reconciliation and on-demand security alert scans are implemented. Network management, announcements, system settings, automated scheduled scans, provider settlement reconciliation and broader system-event audit coverage remain incomplete. The payment list covers records created after this release; legacy order and funding records have not been backfilled. The presence of a screen or endpoint does not mean its live financial/provider workflow has been production-verified.
-
-### Admin Dashboard KPIs
-- Today's Sales (GH₵ amount)
-- Total Orders (count)
-- Successful Orders
-- Processing Orders
-- Failed Orders
-- Popular bundles
-- Network performance
-- Payment summary
-- Failed orders list
-- Recent orders
-
----
-
-## Phase 5 — Operational Features ❌ (Not Started)
-
-**Focus**: Notifications, announcements, receipts, and monitoring
-
-### Objectives
-- [ ] Push notifications (order updates, payment status)
-- [ ] Email notifications
-- [ ] SMS notifications (optional, WhatsApp primary)
-- [ ] Announcements system (admin can broadcast to users)
-- [ ] Receipt generation (text, PDF, shareable)
-- [ ] Reports (sales, performance, customer behavior)
-- [ ] Expense tracking (cost of bundles vs selling price)
-- [ ] Audit logs (all system events)
-- [ ] Suspicious activity detection
-
-### Notification Triggers
-- Order payment received
-- Order processing started
-- Order completed
-- Order failed
-- Wallet funded
-- Refund processed
-- New announcement from admin
-
----
-
-## Phase 6 — Hardening ❌ (Not Started)
-
-**Focus**: Security, performance, and production readiness
-
-### Objectives
-- [ ] Security audit
-- [ ] Rate limiting on all endpoints
-- [ ] CSRF protection
-- [ ] XSS prevention
-- [ ] SQL injection prevention (using Mongoose)
-- [ ] Input validation on all forms
-- [ ] API authentication (verify JWT on all protected endpoints)
-- [ ] HTTPS enforcement
-- [ ] CORS configuration hardening
-- [ ] Security headers (CSP, X-Frame-Options, etc.)
+### Remaining before production
+- [ ] Shared-store rate limiting and endpoint-wide abuse controls
+- [ ] Harden browser session/token storage
+- [ ] CSRF and XSS security review
+- [ ] Frontend CSP and security-header review
+- [ ] Full API route authorization matrix tests
+- [ ] Payment and refund edge-case integration tests
+- [ ] Provider failure/recovery integration tests
 - [ ] Accessibility audit (WCAG 2.1 AA)
-- [ ] Responsive testing (all screen sizes)
-- [ ] Payment edge cases testing
-- [ ] Provider failure handling and recovery
-- [ ] Refund processing edge cases
-- [ ] Performance optimization
-- [ ] Error handling and user-friendly error messages
-- [ ] Monitoring and alerting setup
-- [ ] Database backups
-- [ ] Deployment to production
-- [ ] Privacy policy and terms
+- [ ] Responsive testing across supported screen sizes
+- [ ] Performance and load testing
+- [ ] Production monitoring and alerting
+- [ ] Verify MongoDB backups and restore procedure
+- [ ] Confirm privacy policy and terms against actual data practices
+- [ ] Verify all deployment environment variables and production URLs
 
----
+## Release gate
 
-## Core MVP Workflow (Section 50 of plan.md)
+CelluLite Data must not be described as production-ready until all of the following are demonstrated:
 
-The **most important workflow** that the entire MVP is built around:
+1. A customer can register, sign in and securely access only their own records.
+2. A customer can purchase a bundle using wallet and Paystack without duplicate charges.
+3. The backend verifies payment independently of the browser redirect.
+4. A paid order is submitted once to the correct provider and reaches a verified final state.
+5. Failed/uncertain fulfillment is reconciled safely and refunded when appropriate.
+6. Wallet balance, payment records, ledger and provider settlement reconcile.
+7. Admin actions are role/permission checked and audited.
+8. Automated tests pass on the release commit and the deployed services are healthy.
+9. Security, backup, accessibility and responsive checks are completed.
 
-```
-CUSTOMER JOURNEY
+## Current delivery notes
 
-Open CelluLite
-    ↓
-Login
-    ↓
-Dashboard (see balance, recent transactions)
-    ↓
-Buy Data
-    ↓
-Choose Network (MTN, Telecel, AirtelTigo)
-    ↓
-Choose Bundle (size, price, validity)
-    ↓
-Enter Recipient Number
-    ↓
-Choose Payment Method (Wallet, Mobile Money, Card)
-    ↓
-Confirm Purchase
-    ↓
-Payment Processing
-    ↓
-Backend verifies payment
-    ↓
-Order = PAID
-    ↓
-Provider API called
-    ↓
-Order = PROCESSING
-    ↓
-Provider confirms delivery
-    ↓
-Order = COMPLETED
-    ↓
-Wallet/Payment ledger updated
-    ↓
-Receipt generated
-    ↓
-Customer notified
-```
-
-**This workflow must work flawlessly before anything else.**
-
----
-
-## Order Status Lifecycle (Section 14 of plan.md)
-
-### Order Status
-- `NEW` — Order created, awaiting payment
-- `AWAITING_PAYMENT` — Waiting for customer to complete payment
-- `PAID` — Payment verified, ready for provider
-- `PROCESSING` — Sent to provider, awaiting delivery confirmation
-- `COMPLETED` — Data delivered successfully
-- `FAILED` — Order failed (payment or provider)
-- `CANCELLED` — Customer or admin cancelled
-- `REFUNDED` — Refund processed
-
-### Payment Status
-- `UNPAID` — No payment received
-- `PENDING` — Payment initiated, awaiting confirmation
-- `PAID` — Payment verified
-- `FAILED` — Payment failed
-- `REFUNDED` — Payment refunded
-
-**Important**: Order status and payment status are independent. An order can be `PROCESSING` while payment is `PAID`.
-
----
-
-## Key Files and Locations
-
-### Frontend (packages/frontend)
-- `app/page.tsx` — Landing page
-- `app/login/page.tsx` — Login
-- `app/signup/page.tsx` — Sign up
-- `app/dashboard/page.tsx` — Dashboard
-- `app/buy-data/page.tsx` — Buy data flow
-- `app/checkout/checkout-form.tsx` — Checkout
-- `app/profile/page.tsx` — Profile
-- `app/lib/auth.ts` — Auth utilities
-- `app/components/dashboard-shell.tsx` — Layout wrapper
-
-### Backend (packages/backend)
-- `src/index.js` — Server entry point
-- `src/routes/auth.js` — Authentication endpoints
-- `src/routes/plans.js` — Bundle/order endpoints
-- `src/routes/payments.js` — Payment webhook
-- `src/models/User.js` — User schema
-- `src/models/Plan.js` — Plan/bundle schema
-- `src/models/Order.js` — Order schema (partial)
-- `src/db.js` — Database connection
-
-### Configuration
-- `docker-compose.yml` — Local MongoDB setup
-- `.env.example` — Environment variables template
-- `plan.md` — Complete product specification
-
----
-
-## Technology Stack
-
-### Frontend
-- **Framework**: Next.js 15.5 with TypeScript
-- **UI**: React 19, Tailwind CSS, Radix UI
-- **State**: Zustand, React Query
-- **Icons**: Lucide React
-- **Validation**: Zod
-- **Forms**: Custom form handling
-- **Notifications**: Sonner (toast)
-
-### Backend
-- **Framework**: Express.js
-- **Database**: MongoDB with Mongoose
-- **Authentication**: JWT (jsonwebtoken)
-- **Hashing**: bcryptjs
-- **Environment**: dotenv
-- **Server**: Node.js
-- **Dev**: Nodemon
-
-### DevOps
-- **Containerization**: Docker + Docker Compose
-- **Package Manager**: Yarn workspaces
-- **Linting**: ESLint
-- **TypeScript**: v5.3.3
-
----
-
-## Development Guidelines
-
-### Adding New Features
-1. Check the plan.md specification for the feature
-2. Identify which phase it belongs to
-3. Update the status in this roadmap
-4. Create a feature branch: `feature/phase-X-feature-name`
-5. Follow the existing code structure
-6. Test thoroughly before merging
-
-### Code Organization
-- Frontend: Feature-based folder structure (pages, components, lib)
-- Backend: Route-based with separate models and services
-- Shared: Types and utilities where appropriate
-
-### Testing Priority (Phase 6)
-1. User registration and login
-2. Order creation workflow
-3. Payment verification
-4. Wallet balance calculation
-5. Refund processing
-6. Provider integration edge cases
-
----
-
-## Environment Setup
-
-```bash
-# Clone and setup
-git clone https://github.com/Serkel-Whally/Hkup.git
-cd Hkup
-
-# Install dependencies
-yarn install
-
-# Setup environment
-# Configure PAYSTACK_SECRET_KEY in the root .env file for Docker Compose.
-
-# Run MongoDB (via Docker)
-docker-compose up -d
-
-# Start development
-yarn dev
-
-# Frontend: http://localhost:3000
-# Backend: http://localhost:5000
-```
-
----
-
-## Next Steps (Immediate)
-
-### High Priority (Complete Phase 2 & 3)
-1. ✅ Dashboard — Loads real user data, orders, bundles, and wallet balance
-2. ✅ Transactions page — Displays the signed-in user's orders
-3. ✅ Transaction details — Shows an owned order and current lifecycle statuses
-4. ✅ Wallet page — Shows backend balance and funding activity
-5. ✅ Wallet funding flow — Initializes and verifies Paystack funding server-side
-6. ❌ Complete order lifecycle and model for provider processing
-7. ✅ Add wallet-funded checkout, atomic purchase debits and ledger history
-8. ✅ Implement refund credits, admin wallet management and dual-control wallet adjustments
-9. 🔄 Add scheduled reconciliation/security scans and verify all financial workflows against live provider test transactions
-10. 🔄 Validate Paystack end-to-end with configured credentials and webhook configuration
-
-### Medium Priority (Phase 4)
-1. Build admin dashboard shell
-2. Admin order management interface
-3. Admin bundle/network management
-4. Admin customer management
-
-### Later (Phase 5 & 6)
-1. Notifications and announcements
-2. Receipt generation
-3. 🔄 Security alert monitoring and financial reconciliation
-4. Security audit and hardening
-4. Performance optimization
-
----
-
-**Last Updated**: 2026-12-08
-**Current Phase**: Phase 2-3 (Customer UI & Backend Commerce)
-**Status**: MVP in active development
+- Project code is maintained in the `Hkup` repository/branch while the product name is **CelluLite Data**.
+- Customer frontend and admin frontend are separately deployed.
+- Render backend and MongoDB Atlas configuration exist; live operational workflows still require verification.
+- Paystack remains in test mode according to the latest supplied setup information.
+- Data Mines, Techlink and Resend credentials/configuration were not confirmed as ready.
+- Vercel deployment rate limiting has previously blocked deploys even when GitHub Actions frontend builds succeeded.
