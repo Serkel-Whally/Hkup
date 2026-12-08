@@ -1,6 +1,13 @@
 const express = require('express');
 const { v4: uuid } = require('uuid');
 const WalletTransaction = require('../models/WalletTransaction');
+const WalletAccount = require('../models/WalletAccount');
+const WalletLedger = require('../models/WalletLedger');
+const Bundle = require('../models/Bundle');
+const { syncCompletedFundingForUser, fromPesewas } = require('../services/walletLedger');
+const { createWalletPurchase } = require('../services/walletPurchases');
+const { submitPaidOrder } = require('../services/fulfillment');
+const { normalizeGhanaPhone } = require('../utils/phone');
 const Payment = require('../models/Payment');
 const { ensurePaymentRecord } = require('../services/payments');
 const { requireAuth } = require('../middleware/auth');
@@ -14,21 +21,22 @@ router.use(requireAuth);
 router.get('/', async (req, res) => {
   try {
     const userId = req.user._id;
-    const [balanceResult, transactions] = await Promise.all([
-      WalletTransaction.aggregate([
-        { $match: { userId, status: 'COMPLETED' } },
-        { $group: { _id: null, balance: { $sum: '$amount' } } },
-      ]),
+    // Idempotently bring all historical completed Paystack funding into the new ledger.
+    await syncCompletedFundingForUser(userId);
+    const [account, ledger, transactions] = await Promise.all([
+      WalletAccount.findOne({ userId }).lean(),
+      WalletLedger.find({ userId }).sort({ createdAt: -1 }).limit(50).lean(),
       WalletTransaction.find({ userId }).sort({ createdAt: -1 }).limit(25).lean(),
     ]);
-
-    res.json({
-      balance: Number((balanceResult[0]?.balance || 0).toFixed(2)),
+    return res.json({
+      balance: fromPesewas(account?.balancePesewas || 0),
+      currency: account?.currency || 'GHS',
+      ledger: ledger.map((entry) => ({ ...entry, amount: fromPesewas(entry.amountPesewas), balanceAfter: fromPesewas(entry.balanceAfterPesewas) })),
       transactions,
     });
   } catch (err) {
     console.error('Get wallet error:', err);
-    res.status(500).json({ error: 'Unable to load wallet' });
+    return res.status(500).json({ error: 'Unable to load wallet' });
   }
 });
 
@@ -84,6 +92,48 @@ router.post('/fund/initialize', async (req, res) => {
     }
     console.error('Wallet funding initialization error:', err.message || err);
     res.status(502).json({ error: 'Unable to initialize wallet funding' });
+  }
+});
+
+router.post('/purchase', async (req, res) => {
+  try {
+    const { bundleId, recipientPhone, idempotencyKey } = req.body || {};
+    if (!bundleId || typeof recipientPhone !== 'string' || typeof idempotencyKey !== 'string'
+      || !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) {
+      return res.status(400).json({ error: 'bundleId, recipientPhone and a valid idempotencyKey are required' });
+    }
+    const normalizedRecipient = normalizeGhanaPhone(recipientPhone);
+    if (!normalizedRecipient) return res.status(400).json({ error: 'Invalid Ghana recipient phone number' });
+    const bundle = await Bundle.findOne({ bundleId, active: true }).lean();
+    if (!bundle) return res.status(404).json({ error: 'Bundle not found or unavailable' });
+
+    await syncCompletedFundingForUser(req.user._id);
+    let order = await createWalletPurchase({
+      userId: req.user._id, bundle, recipientPhone: normalizedRecipient, idempotencyKey,
+    });
+    if (process.env.AUTO_FULFILL_PAID_ORDERS === 'true'
+      && ['PAID', 'PROCESSING'].includes(order.orderStatus)
+      && ['NOT_SUBMITTED', 'REJECTED'].includes(order.fulfillmentStatus)) {
+      try {
+        order = await submitPaidOrder(order.orderId);
+      } catch (dispatchError) {
+        console.error('Wallet purchase fulfillment dispatch failed:', dispatchError.message || dispatchError);
+      }
+    }
+    const account = await WalletAccount.findOne({ userId: req.user._id }).lean();
+    return res.status(201).json({
+      ok: true,
+      order,
+      balance: fromPesewas(account?.balancePesewas || 0),
+      message: 'Your wallet payment was successful.',
+    });
+  } catch (err) {
+    if (err.code === 'WALLET_INSUFFICIENT_FUNDS' || err.statusCode === 402) {
+      return res.status(402).json({ error: 'Insufficient wallet balance' });
+    }
+    if (err.statusCode === 409) return res.status(409).json({ error: err.message });
+    console.error('Wallet purchase error:', err.message || err);
+    return res.status(500).json({ error: 'Unable to complete wallet purchase' });
   }
 });
 
