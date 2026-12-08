@@ -142,6 +142,7 @@ This roadmap records implementation evidence separately from live-provider verif
 - Backend tests passed on security commit `e8e74e7cb8f2d8d79374884b1e0ac50c8e8a859e` (GitHub Actions run `48150968961`). The cookie-session backend suite passed on commit `c2ee41c5ddbf8858c73c9fe7f6937320794e99e4` (55 tests, 0 failures; run `48153559751`). The customer and admin build workflows are running against the proxy configuration update and must be confirmed before treating the current branch head as build-verified.
 - Customer and admin clients now use same-origin `/backend/*` rewrites and HttpOnly cookies. Login/register responses still include a temporary legacy JWT for compatibility with older deployed clients; remove that field only after both Vercel deployments are confirmed updated.
 - Cookie behavior and CSRF origin checks have not yet been verified against the live Render/Vercel deployments.
+- The Render service is configured to auto-deploy only when checks pass. The Vercel GitHub checks on the current branch head reported `build-rate-limit`, while the repository's customer/admin build workflows and backend tests passed. The Render deployment therefore remains on the previous backend commit until the deployment gate is cleared; do not claim the cookie migration is live.
 
 ### Remaining before production
 - [ ] Shared-store rate limiting and endpoint-wide abuse controls
@@ -181,4 +182,4 @@ CelluLite Data must not be described as production-ready until all of the follow
 - Render backend and MongoDB Atlas configuration exist; live operational workflows still require verification.
 - Paystack remains in test mode according to the latest supplied setup information.
 - Data Mines, Techlink and Resend credentials/configuration were not confirmed as ready.
-- Vercel deployment rate limiting has previously blocked deploys even when GitHub Actions frontend builds succeeded.
+- Vercel deployment rate limiting is currently blocking Vercel's own checks (`build-rate-limit`) even though GitHub Actions frontend/admin builds pass. Render's `checksPass` deployment gate has not yet released the backend update.
