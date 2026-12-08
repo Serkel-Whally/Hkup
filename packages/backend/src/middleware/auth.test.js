@@ -69,3 +69,31 @@ test('cookie-authenticated read validates JWT and attaches the current user', as
     else process.env.JWT_SECRET = previousSecret;
   }
 });
+
+
+test('logout token version revocation rejects an otherwise valid session', async () => {
+  const previousSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'test-session-secret-that-is-at-least-32-characters';
+  const originalFindById = User.findById;
+  const token = jwt.sign({ sub: 'user-123', ver: 1 }, process.env.JWT_SECRET, { expiresIn: '5m' });
+  const currentUser = { _id: 'user-123', tokenVersion: 2 };
+  User.findById = () => ({ select: () => ({ lean: async () => currentUser }) });
+  try {
+    const req = {
+      method: 'GET',
+      headers: {},
+      cookies: { cellulite_session: token },
+      get() { return undefined; },
+    };
+    const res = response();
+    let nextCalled = false;
+    await requireAuth(req, res, () => { nextCalled = true; });
+    assert.equal(nextCalled, false);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, 'Invalid session');
+  } finally {
+    User.findById = originalFindById;
+    if (previousSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousSecret;
+  }
+});
