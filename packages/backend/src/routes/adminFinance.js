@@ -30,7 +30,7 @@ function mapPaystackStatus(value) {
   return 'UNKNOWN';
 }
 
-async function applyProviderRefundStatus(refundId, providerData, eventName) {
+async function applyProviderRefundStatus(refundId, providerData, eventName, actor = null) {
   const session = await mongoose.startSession();
   let result;
   try {
@@ -86,6 +86,15 @@ async function applyProviderRefundStatus(refundId, providerData, eventName) {
       refund.completedAt = nextStatus === 'SUCCEEDED' || nextStatus === 'FAILED' ? new Date() : null;
       refund.statusHistory.push(history);
       await refund.save({ session });
+      if (actor) {
+        await recordAdminAudit({
+          actor, action: 'PAYSTACK_REFUND_STATUS_RECONCILED', entityType: 'refund',
+          entityId: refund.refundReference,
+          details: { orderId: refund.orderId, providerStatus: providerData?.status || nextStatus, event: eventName || null },
+          outcome: nextStatus === 'SUCCEEDED' ? 'SUCCEEDED' : nextStatus === 'FAILED' ? 'FAILED' : 'RECORDED',
+          session,
+        });
+      }
       result = refund;
     });
   } finally {
@@ -310,7 +319,7 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
         customer_note: 'CelluLite Data order refund',
         merchant_note: `Order ${refund.orderId}: ${refund.reason}`,
       });
-      const updated = await applyProviderRefundStatus(refund._id, providerRefund, 'PAYSTACK_CREATE_REFUND_RESPONSE');
+      const updated = await applyProviderRefundStatus(refund._id, providerRefund, 'PAYSTACK_CREATE_REFUND_RESPONSE', req.user);
       return res.json({ refund: updated, message: 'Paystack accepted the refund request. Final completion will be confirmed by Paystack.' });
     } catch (providerError) {
       const ambiguous = !providerError.response;
@@ -321,7 +330,7 @@ router.post('/refunds/:refundId/process', requireAdminPermission('finance:refund
           $push: { statusHistory: { status, actorType: 'SYSTEM', event: 'PAYSTACK_REFUND_REQUEST_ERROR', note: String(providerError.message || 'Provider error').slice(0, 500) } },
         });
       } else {
-        await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED');
+        await applyProviderRefundStatus(refund._id, { status: 'failed' }, 'PAYSTACK_REFUND_REQUEST_REJECTED', req.user);
         await recordAdminAudit({ actor: req.user, action: 'PAYSTACK_REFUND_REJECTED_BY_PROVIDER', entityType: 'refund', entityId: refund.refundReference, details: { message: String(providerError.message || 'Provider error').slice(0, 300) }, outcome: 'FAILED' });
       }
       const latestRefund = await Refund.findById(refund._id).lean();
@@ -349,8 +358,7 @@ router.post('/refunds/:refundId/reconcile', requireAdminPermission('finance:refu
       ? await fetchRefund(refund.paystackRefundId)
       : await fetchRefundByReference(refund.refundReference);
     if (!providerRefund) return res.status(404).json({ error: 'Paystack refund was not found. No new refund was submitted.' });
-    const updated = await applyProviderRefundStatus(refund._id, providerRefund, 'PAYSTACK_REFUND_RECONCILED');
-    await recordAdminAudit({ actor: req.user, action: 'PAYSTACK_REFUND_RECONCILED', entityType: 'refund', entityId: refund.refundReference, details: { providerStatus: providerRefund.status || null }, outcome: 'RECORDED' });
+    const updated = await applyProviderRefundStatus(refund._id, providerRefund, 'PAYSTACK_REFUND_RECONCILED', req.user);
     return res.json({ refund: updated });
   } catch (error) {
     console.error('Refund reconciliation error:', error);
