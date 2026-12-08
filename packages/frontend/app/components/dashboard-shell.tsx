@@ -28,7 +28,7 @@ import AnnouncementPopup from "./announcement-popup";
 import { toast } from "sonner";
 import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
 
-export function DashboardShell({ children, active = "/dashboard", hideNavigation = false }: any) {
+export function DashboardShell({ children, active = "/dashboard", hideNavigation = false, publicMode = false }: any) {
 	const pathname = usePathname();
 	const router = useRouter();
 	const [drawerOpen, setDrawerOpen] = useState(false);
@@ -188,7 +188,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 				</div>
 			</aside>
 
-			<NavigationDrawer open={drawerOpen} activePath={currentActive} onClose={() => setDrawerOpen(false)} />
+			<NavigationDrawer open={drawerOpen} activePath={currentActive} onClose={() => setDrawerOpen(false)} />}
 
 			{/* Main content area */}
 			<div className="flex-1 w-full max-w-full">
