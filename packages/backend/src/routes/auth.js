@@ -53,6 +53,8 @@ router.post('/register', async (req, res) => {
     }
     return res.status(201).json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
+      // Keep the legacy response during the Vercel deployment block for older deployed clients.
+      token,
     });
   } catch (err) {
     console.error('Register error:', err);
@@ -71,6 +73,8 @@ router.post('/login', async (req, res) => {
     setSessionCookie(res, req, token);
     return res.json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
+      // Keep the legacy response during the Vercel deployment block for older deployed clients.
+      token,
     });
   } catch (err) {
     console.error('Login error:', err);
