@@ -144,7 +144,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	return (
 		<div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
 			{/* Sidebar (desktop) */}
-			{!publicMode && <aside className="hidden md:flex h-screen sticky top-0 flex-col w-56 shrink-0 overflow-y-auto bg-white border-r border-slate-100">
+			{!publicMode && <aside className="hidden lg:flex h-screen sticky top-0 flex-col w-64 shrink-0 overflow-y-auto bg-white border-r border-slate-100">
 				<div className="px-6 py-5 flex items-center gap-3">
 					<Image src="/logo.png" alt="CelluLite Data" width={180} height={60} className="w-[180px] h-auto" style={{ height: 'auto' }} />
 					<div className="text-sm font-semibold"><span className="text-cyan-500"></span></div>
@@ -196,23 +196,23 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 			{!publicMode && <NavigationDrawer open={drawerOpen} activePath={currentActive} onClose={() => setDrawerOpen(false)} />}
 
 			{/* Main content area */}
-			<div className="flex-1 w-full max-w-full">
+			<div className="min-w-0 flex-1 w-full max-w-full">
 				{publicMode ? (
 					<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
 						<Link href="/" className="text-lg font-extrabold tracking-tight text-slate-900">CelluLite <span className="text-sky-600">Data</span></Link>
 						<nav className="flex items-center gap-3"><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
 					</header>
 				) : !shouldHideHeader && (
-					<header className="h-16 md:h-20 flex items-center justify-between px-4 md:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
+					<header className="h-16 lg:h-20 flex items-center justify-between px-4 lg:px-8 xl:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
 						<div className="flex items-center gap-4 flex-1 min-w-0">
-							<button className="md:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
-							<div className="md:hidden flex-1 min-w-0 flex justify-center">
+							<button className="lg:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
+							<div className="lg:hidden flex-1 min-w-0 flex justify-center">
 								<Image src="/logo.png" alt="CelluLite Data" width={140} height={48} className="h-12 w-auto" priority style={{ width: 'auto' }} />
 							</div>
-							<div className="hidden md:block w-full md:max-w-[520px]"><SearchBar /></div>
+							<div className="hidden lg:block w-full lg:max-w-[560px] xl:max-w-[680px]"><SearchBar /></div>
 						</div>
 
-						<div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
+						<div className="flex items-center gap-2 lg:gap-4 flex-shrink-0">
 							<Link href="/notifications" className="relative p-2 rounded-md hover:bg-slate-50" aria-label="Notifications">
 								<Bell size={22} />
 								{announcementUnreadCount > 0 ? (
@@ -220,7 +220,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 								) : null}
 							</Link>
 
-							<div ref={profileRef} className="hidden md:flex relative items-center gap-2 max-w-[220px]">
+							<div ref={profileRef} className="hidden lg:flex relative items-center gap-2 max-w-[260px]">
 								<div className="text-sm text-slate-800 font-medium truncate">{userName}</div>
 								<div className="text-xs text-slate-500">Premium</div>
 								<button
@@ -248,7 +248,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 					</header>
 				)}
 
-				<main id="main-content" tabIndex={-1} className="w-full max-w-full px-4 pb-24 pt-6 md:px-10 md:py-8 md:pb-8 md:min-h-[calc(100vh-5rem)]">
+				<main id="main-content" tabIndex={-1} className="w-full min-w-0 max-w-full px-4 pb-24 pt-6 md:px-6 lg:px-8 xl:px-10 2xl:px-12 md:py-8 md:pb-8 md:min-h-[calc(100vh-5rem)]">
 					{children}
 				</main>
 				{!publicMode && !shouldHideBottomNavigation && <MobileBottomNavigation activePath={currentActive} />}
