@@ -30,7 +30,7 @@ const refundSchema = new Schema({
     note: { type: String, maxlength: 500 },
     createdAt: { type: Date, default: Date.now },
   }],
-}, { versionKey: false });
+}, { versionKey: false, autoIndex: false });
 
 refundSchema.index({ status: 1, requestedAt: -1 });
 refundSchema.index({ userId: 1, requestedAt: -1 });
