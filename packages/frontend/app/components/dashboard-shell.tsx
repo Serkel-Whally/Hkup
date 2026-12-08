@@ -62,7 +62,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 		if (publicMode) return;
 		const updateUnreadCount = async () => {
 			try {
-				const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+				const apiUrl = "/backend";
 				const response = await fetch(`${apiUrl}/api/notifications`, {
 					headers: authHeaders(),
 					cache: "no-store",
@@ -108,7 +108,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	async function logout() {
 		let serverRevoked = false;
 		try {
-			const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+			const apiUrl = "/backend";
 			const response = await fetch(`${apiUrl}/api/auth/logout`, {
 				method: "POST",
 				headers: authHeaders(),
@@ -321,7 +321,7 @@ export function DashboardHome() {
 		const session = getAuthSession();
 		setUserName(session?.user.name || session?.user.email || "your account");
 
-		const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+		const apiUrl = "/backend";
 		const loadData = async () => {
 			try {
 				const [bundlesResponse, ordersResponse, walletResponse] = await Promise.all([
