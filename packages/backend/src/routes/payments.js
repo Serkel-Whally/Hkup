@@ -168,15 +168,15 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
     if (!reference) return res.status(400).json({ error: 'reference required' });
     const order = await Order.findOne({ orderId: reference, userId: req.user._id });
     if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.paymentStatus === 'PAID') return res.json({ ok: true, order });
+    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
+      return res.status(409).json({ error: 'Order is no longer awaiting payment' });
+    }
     await ensurePaymentRecord({
       reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
       orderId: order.orderId, amount: order.amount, currency: order.currency,
       provider: 'Paystack', channel: order.paymentMethod,
     });
-    if (order.paymentStatus === 'PAID') return res.json({ ok: true, order });
-    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
-      return res.status(409).json({ error: 'Order is no longer awaiting payment' });
-    }
 
     const verification = await verifyTransaction(reference);
     if (!verification) return res.status(502).json({ error: 'Paystack verification unavailable' });
@@ -265,16 +265,18 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
 
     const order = await Order.findOne({ orderId: reference });
     if (!order) return res.json({ received: true });
+    const awaitingPayment = order.paymentStatus === 'PENDING' && order.orderStatus === 'AWAITING_PAYMENT';
+    const lateSuccessfulWebhook = order.paymentStatus === 'PAID' && event === 'charge.success'
+      && data.status === 'success'
+      && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
+    if (!awaitingPayment && !lateSuccessfulWebhook) return res.json({ received: true });
     await ensurePaymentRecord({
       reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
       orderId: order.orderId, amount: order.amount, currency: order.currency,
       provider: 'Paystack', channel: order.paymentMethod,
     });
-    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
-      if (order.paymentStatus === 'PAID' && event === 'charge.success' && data.status === 'success'
-        && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency })) {
-        await settlePayment(reference, data, event);
-      }
+    if (!awaitingPayment) {
+      await settlePayment(reference, data, event);
       return res.json({ received: true });
     }
 
