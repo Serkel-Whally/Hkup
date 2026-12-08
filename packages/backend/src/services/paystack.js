@@ -56,6 +56,18 @@ async function createRefund({ transaction, amount, currency = 'GHS', reference, 
   throw new Error('Paystack did not accept the refund request');
 }
 
+async function fetchRefundByReference(reference) {
+  if (!/^[a-zA-Z0-9_-]{8,64}$/.test(reference || '')) throw new Error('A valid Paystack refund reference is required');
+  const response = await axios.get(PAYSTACK_REFUND_URL, {
+    params: { reference },
+    headers: { Authorization: `Bearer ${getSecretKey()}` },
+    timeout: 15000,
+  });
+  if (!response.data?.status) return null;
+  const rows = Array.isArray(response.data.data) ? response.data.data : [];
+  return rows.find((row) => String(row.reference || '') === reference) || rows[0] || null;
+}
+
 async function fetchRefund(refundId) {
   if (!/^\d+$/.test(String(refundId || ''))) throw new Error('A valid Paystack refund ID is required');
   const response = await axios.get(`${PAYSTACK_REFUND_URL}/${encodeURIComponent(refundId)}`, {
@@ -65,4 +77,4 @@ async function fetchRefund(refundId) {
   return response.data?.status ? response.data.data : null;
 }
 
-module.exports = { initializeTransaction, verifyTransaction, createRefund, fetchRefund };
+module.exports = { initializeTransaction, verifyTransaction, createRefund, fetchRefund, fetchRefundByReference };
