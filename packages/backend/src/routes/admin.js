@@ -1,5 +1,6 @@
 const express = require('express');
 const Order = require('../models/Order');
+const Payment = require('../models/Payment');
 const User = require('../models/User');
 const Bundle = require('../models/Bundle');
 const AdminAuditLog = require('../models/AdminAuditLog');
@@ -311,6 +312,47 @@ router.get('/overview', async (_req, res) => {
   } catch (err) {
     console.error('Admin overview error:', err);
     return res.status(500).json({ error: 'Unable to load administration overview' });
+  }
+});
+
+router.get('/payments', async (req, res) => {
+  try {
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+    const filter = {};
+    const allowedStatuses = ['PENDING', 'SUCCESS', 'FAILED'];
+    const allowedPurposes = ['ORDER_PAYMENT', 'WALLET_FUNDING'];
+    if (typeof req.query.status === 'string' && allowedStatuses.includes(req.query.status.toUpperCase())) {
+      filter.status = req.query.status.toUpperCase();
+    }
+    if (typeof req.query.purpose === 'string' && allowedPurposes.includes(req.query.purpose.toUpperCase())) {
+      filter.purpose = req.query.purpose.toUpperCase();
+    }
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const query = escapeRegex(req.query.q.trim().slice(0, 80));
+      filter.$or = [
+        { reference: { $regex: query, $options: 'i' } },
+        { orderId: { $regex: query, $options: 'i' } },
+      ];
+    }
+    const [payments, total] = await Promise.all([
+      Payment.find(filter).populate('userId', 'name email phone')
+        .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Payment.countDocuments(filter),
+    ]);
+    return res.json({
+      payments: payments.map((payment) => ({
+        ...payment,
+        customer: payment.userId && typeof payment.userId === 'object' ? payment.userId : null,
+        userId: payment.userId?._id || payment.userId,
+      })),
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      currency: 'GHS',
+      note: 'Payment records are created from this release onward. Older orders and wallet funding entries may not have a separate payment record.',
+    });
+  } catch (err) {
+    console.error('Admin payment list error:', err);
+    return res.status(500).json({ error: 'Unable to load payment records' });
   }
 });
 
