@@ -53,7 +53,6 @@ router.post('/register', async (req, res) => {
     }
     return res.status(201).json({
       user: { id: user._id, email: user.email, name: user.name, phone: user.phone },
-      token,
     });
   } catch (err) {
     console.error('Register error:', err);
