@@ -53,7 +53,7 @@ export function CheckoutPage({ modal = false, details, onClose }: CheckoutPagePr
   const [touched, setTouched] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const close = useMemo(() => onClose ?? (() => router.back()), [onClose, router]);
+  const close = useMemo(() => onClose ?? (() => { if (window.history.length > 1) router.back(); else router.push("/buy-data"); }), [onClose, router]);
 
   useEffect(() => {
     if (modal || typeof window === "undefined") return;
