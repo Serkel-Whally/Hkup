@@ -175,7 +175,7 @@ router.patch('/bundles/:bundleId/status', async (req, res) => {
 
 router.get('/customers/:customerId', async (req, res) => {
   try {
-    if (!/^[a-f\\d]{24}$/i.test(req.params.customerId)) {
+    if (!/^[a-f\d]{24}$/i.test(req.params.customerId)) {
       return res.status(400).json({ error: 'Invalid customer ID' });
     }
     const customer = await User.findOne({ _id: req.params.customerId, roles: 'User' })
@@ -408,7 +408,7 @@ router.get('/wallets', async (req, res) => {
 
 router.get('/wallets/:customerId/ledger', async (req, res) => {
   try {
-    if (!/^[a-f\\d]{24}$/i.test(req.params.customerId)) {
+    if (!/^[a-f\d]{24}$/i.test(req.params.customerId)) {
       return res.status(400).json({ error: 'Invalid customer ID' });
     }
     const customer = await User.findOne({ _id: req.params.customerId, roles: 'User' })
