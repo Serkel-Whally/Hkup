@@ -26,7 +26,7 @@ import MobileBottomNavigation from "./mobile-bottom-navigation";
 import { CheckoutPage } from "@/app/checkout/checkout-form";
 import AnnouncementPopup from "./announcement-popup";
 import { toast } from "sonner";
-import { authHeaders, clearAuthSession, getAuthSession } from "@/app/lib/auth";
+import { authHeaders, clearAuthSession, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 
 export function DashboardShell({ children, active = "/dashboard", hideNavigation = false, publicMode = false }: any) {
 	const pathname = usePathname();
@@ -87,14 +87,29 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 
 		window.addEventListener("cellulite-notifications-updated", onNotificationsUpdated);
 
-		const loadUser = () => {
+		const loadUser = async () => {
 			if (!isMounted) return;
 			const session = getAuthSession();
 			if (!session?.token) {
 				redirectToLogin();
 				return;
 			}
-			setUserName(session.user.name || session.user.email || "Customer");
+			try {
+				const apiUrl = "/backend";
+				const response = await fetch(`${apiUrl}/api/auth/me`, { cache: "no-store" });
+				if (!response.ok) {
+					clearAuthSession();
+					if (isMounted) redirectToLogin();
+					return;
+				}
+				const data = await response.json();
+				if (!data.user) throw new Error("Invalid session response");
+				if (!isMounted) return;
+				saveAuthSession({ user: data.user, token: "cookie-session" });
+				setUserName(data.user.name || data.user.email || "Customer");
+			} catch {
+				if (isMounted) setUserName(session.user.name || session.user.email || "Customer");
+			}
 		};
 
 		loadUser();
