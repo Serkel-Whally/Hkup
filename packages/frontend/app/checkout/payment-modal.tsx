@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowLeft,
   Lock,
   Loader,
+  WalletCards,
   CreditCard,
   Smartphone,
   CheckCircle,
@@ -46,11 +47,30 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "mobile">("card");
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "mobile" | "wallet">("card");
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState("");
   const idempotencyKey = useRef<string | null>(null);
 
   const networkMeta = useMemo(() => getNetworkMeta(network), [network]);
+  useEffect(() => {
+    let active = true;
+    const loadWalletBalance = async () => {
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/wallets`, {
+          headers: authHeaders(),
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active) setWalletBalance(Number(data.balance || 0));
+      } catch {
+        if (active) setWalletBalance(null);
+      }
+    };
+    void loadWalletBalance();
+    return () => { active = false; };
+  }, []);
+
 
   const amount = Number.isFinite(Number(price?.replace(/[^0-9.]/g, ''))) ? Number(price?.replace(/[^0-9.]/g, '')) : 0;
 
@@ -110,6 +130,18 @@ export function PaymentModal({
       setSubmitError("");
 
       idempotencyKey.current = idempotencyKey.current || (window.crypto?.randomUUID?.() ?? `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      if (paymentMethod === "wallet") {
+        const walletResponse = await fetch(`${apiUrl}/api/wallets/purchase`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ bundleId, recipientPhone: recipient, idempotencyKey: idempotencyKey.current }),
+        });
+        const walletResult = await walletResponse.json();
+        if (!walletResponse.ok) throw new Error(walletResult.error || "Unable to complete wallet purchase.");
+        toast.success("Wallet payment successful. Your order has been created.");
+        router.push("/transactions");
+        return;
+      }
       const order = await createOrder();
       if (!order?.orderId || !Number.isFinite(Number(order.amount)) || Number(order.amount) <= 0) {
         throw new Error("The order could not be priced securely. Please try again.");
@@ -297,6 +329,35 @@ export function PaymentModal({
                       </div>
                     </div>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { idempotencyKey.current = null; setPaymentMethod("wallet"); }}
+                    className={`w-full rounded-[14px] border-2 p-4 text-left transition-all ${
+                      paymentMethod === "wallet"
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
+                        paymentMethod === "wallet" ? "border-blue-500 bg-blue-500" : "border-slate-300 bg-white"
+                      }`}>
+                        {paymentMethod === "wallet" && <CheckCircle size={20} className="text-white" strokeWidth={3} />}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-slate-900 flex items-center gap-2">
+                          <WalletCards size={18} /> CelluLite Wallet
+                        </p>
+                        <p className="text-[13px] text-slate-500">
+                          {walletBalance === null ? "Check your available wallet balance" : `Available: GH₵ ${walletBalance.toFixed(2)}`}
+                        </p>
+                        {walletBalance !== null && walletBalance < amount && (
+                          <p className="mt-1 text-xs font-medium text-amber-700">Not enough funds for this purchase. Fund your wallet first.</p>
+                        )}
+                      </div>
+                    </div>
+                  </button>
                 </div>
               </section>
 
@@ -340,7 +401,7 @@ export function PaymentModal({
               ) : (
                 <>
                   <Lock size={18} />
-                  Pay {price}
+                  {paymentMethod === "wallet" ? `Pay ${price} from wallet` : `Pay ${price}`}
                 </>
               )}
             </button>
