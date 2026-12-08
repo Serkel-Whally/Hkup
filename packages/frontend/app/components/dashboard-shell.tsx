@@ -98,7 +98,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 			isMounted = false;
 			window.removeEventListener("cellulite-notifications-updated", onNotificationsUpdated);
 		};
-	}, [pathname, redirectToLogin]);
+	}, [pathname, redirectToLogin, publicMode]);
 
 	async function logout() {
 		let serverRevoked = false;
@@ -139,7 +139,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	return (
 		<div className="min-h-screen flex bg-slate-50 text-slate-900 overflow-x-hidden">
 			{/* Sidebar (desktop) */}
-			<aside className="hidden md:flex h-screen sticky top-0 flex-col w-56 shrink-0 overflow-y-auto bg-white border-r border-slate-100">
+			{!publicMode && <aside className="hidden md:flex h-screen sticky top-0 flex-col w-56 shrink-0 overflow-y-auto bg-white border-r border-slate-100">
 				<div className="px-6 py-5 flex items-center gap-3">
 					<Image src="/logo.png" alt="CelluLite Data" width={180} height={60} className="w-[180px] h-auto" style={{ height: 'auto' }} />
 					<div className="text-sm font-semibold"><span className="text-cyan-500"></span></div>
@@ -186,13 +186,18 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 						</div>
 					</div>
 				</div>
-			</aside>
+			</aside>}
 
-			<NavigationDrawer open={drawerOpen} activePath={currentActive} onClose={() => setDrawerOpen(false)} />}
+			{!publicMode && <NavigationDrawer open={drawerOpen} activePath={currentActive} onClose={() => setDrawerOpen(false)} />}
 
 			{/* Main content area */}
 			<div className="flex-1 w-full max-w-full">
-				{!shouldHideHeader && (
+				{publicMode ? (
+					<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
+						<Link href="/" className="text-lg font-extrabold tracking-tight text-slate-900">CelluLite <span className="text-sky-600">Data</span></Link>
+						<nav className="flex items-center gap-3"><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
+					</header>
+				) : !shouldHideHeader && (
 					<header className="h-16 md:h-20 flex items-center justify-between px-4 md:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
 						<div className="flex items-center gap-4 flex-1 min-w-0">
 							<button className="md:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
@@ -241,8 +246,8 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 				<main id="main-content" tabIndex={-1} className="w-full max-w-full px-4 pb-24 pt-6 md:px-10 md:py-8 md:pb-8 md:min-h-[calc(100vh-5rem)]">
 					{children}
 				</main>
-				{!shouldHideBottomNavigation && <MobileBottomNavigation activePath={currentActive} />}
-				<AnnouncementPopup />
+				{!publicMode && !shouldHideBottomNavigation && <MobileBottomNavigation activePath={currentActive} />}
+				{!publicMode && <AnnouncementPopup />}
 			</div>
 		</div>
 	);
