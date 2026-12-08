@@ -1,4 +1,5 @@
 const WalletTransaction = require('../models/WalletTransaction');
+const { ensurePaymentRecord, settlePayment } = require('./payments');
 const { isPaystackPaymentMatch } = require('../utils/paystackPayment');
 
 function getWalletSettlement(funding, payment, reference, event) {
@@ -35,6 +36,11 @@ async function settleWalletFunding(reference, payment, event) {
     return funding;
   }
 
+  await ensurePaymentRecord({
+    reference: funding.reference, userId: funding.userId, purpose: 'WALLET_FUNDING',
+    walletTransactionId: funding._id, amount: funding.amount, currency: funding.currency,
+    provider: funding.paymentProvider || 'Paystack', channel: 'Wallet funding',
+  });
   const update = getWalletSettlement(funding, payment, reference, event);
   const settled = await WalletTransaction.findOneAndUpdate(
     { reference, status: 'PENDING' },
@@ -42,7 +48,9 @@ async function settleWalletFunding(reference, payment, event) {
     { new: true }
   );
 
-  return settled || WalletTransaction.findOne({ reference });
+  const finalFunding = settled || await WalletTransaction.findOne({ reference });
+  await settlePayment(reference, payment, event);
+  return finalFunding;
 }
 
 module.exports = { settleWalletFunding, getWalletSettlement };
