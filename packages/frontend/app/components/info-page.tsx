@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Headset } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
@@ -19,7 +20,7 @@ export function InfoPage({ title, children }: { title: string; children: React.R
     <main className="min-h-screen bg-[#f7f9fc] text-[#142238]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0879c9] font-black text-white" >C</span><span className="font-extrabold tracking-tight text-slate-900">CelluLite Data</span></Link>
+          <Link href="/" className="flex items-center"><Image src="/cellulite.png" alt="CelluLite Data" width={180} height={60} className="h-11 w-auto object-contain" priority /></Link>
           <div className="flex items-center gap-2"><ThemeToggle /><Link href="/login" className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link></div>
         </div>
       </header>
