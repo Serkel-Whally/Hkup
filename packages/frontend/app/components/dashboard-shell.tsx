@@ -218,7 +218,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 						<div className="flex items-center gap-4 flex-1 min-w-0">
 							<button className="lg:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
 							<div className="lg:hidden flex-1 min-w-0 flex justify-center">
-								<Image src="/logo.png" alt="CelluLite Data" width={140} height={48} className="h-12 w-auto" priority style={{ width: 'auto' }} />
+								<Image src="/cellulite.png" alt="CelluLite Data" width={190} height={64} className="h-12 w-auto object-contain" priority />
 							</div>
 							<div className="hidden lg:block w-full lg:max-w-[560px] xl:max-w-[680px]"><SearchBar /></div>
 						</div>
