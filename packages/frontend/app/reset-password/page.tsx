@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState, FormEvent } from "react";
 import { completePasswordReset } from "@/app/lib/auth";
 
@@ -54,7 +55,7 @@ export default function ResetPasswordPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
       <section className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-sky-100 text-xl font-black text-sky-700">C</div>
+          <Image src="/cellulite.png" alt="CelluLite Data" width={180} height={60} className="mx-auto mb-4 h-12 w-auto object-contain" priority />
           <p className="text-sm font-semibold uppercase tracking-[.2em] text-sky-600">Account security</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-900">Create a new password</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">Choose a strong password you haven’t used on this account before.</p>
