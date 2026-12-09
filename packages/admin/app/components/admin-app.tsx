@@ -475,7 +475,7 @@ export default function AdminApp({ initialSection = "overview", orderId = "" }: 
     </section>
     <section className="flex items-center justify-center px-6 py-14">
       <form onSubmit={login} className="w-full max-w-md">
-        <div className="mb-8 lg:hidden"><div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-sky-500 text-xl font-black text-white">C</div><p className="font-bold">CelluLite Data Admin</p></div>
+        <div className="mb-8 lg:hidden"><Image src="/cellulite.png" alt="CelluLite Data" width={180} height={60} className="mb-3 h-12 w-auto object-contain" priority /><p className="font-bold">Admin portal</p></div>
         <div className="mb-8"><p className="text-sm font-semibold text-sky-600">ADMIN PORTAL</p><h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Welcome back</h2><p className="mt-2 text-sm text-slate-500">Sign in with an administrator account or delegated finance access.</p></div>
         <label className="mb-2 block text-sm font-medium text-slate-700">Email address</label><input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} className="mb-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100" placeholder="admin@example.com" />
         <label className="mb-2 block text-sm font-medium text-slate-700">Password</label><input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100" placeholder="Enter your password" />
