@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "CelluLite Data",
   description: "Explore Ghanaian mobile data bundles, place orders securely, and track your purchases with CelluLite Data.",
   icons: {
-    icon: "/cellulite_logo_icon.svg"
+    icon: "/cellulite.png"
   },
 };
 
