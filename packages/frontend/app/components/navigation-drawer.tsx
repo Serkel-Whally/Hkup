@@ -67,7 +67,7 @@ export default function NavigationDrawer({ open, activePath, onClose }: Navigati
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div ref={drawerRef} className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-lg p-4 overflow-auto" role="dialog" aria-modal="true" aria-label="Main navigation">
         <div className="flex items-center justify-between">
-          <Image src="/logo.png" alt="CelluLite Data" width={180} height={60} style={{ height: "auto" }} />
+          <Image src="/cellulite.png" alt="CelluLite Data" width={180} height={60} style={{ height: "auto" }} />
           <button onClick={onClose} aria-label="Close drawer"><X /></button>
         </div>
         <nav className="mt-6">
