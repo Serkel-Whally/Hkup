@@ -157,7 +157,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 			{/* Sidebar (desktop) */}
 			{!publicMode && <aside className="hidden lg:flex h-screen sticky top-0 flex-col w-64 shrink-0 overflow-y-auto bg-white border-r border-slate-100">
 				<div className="px-6 py-5 flex items-center gap-3">
-					<Image src="/logo.png" alt="CelluLite Data" width={180} height={60} className="w-[180px] h-auto" style={{ height: 'auto' }} />
+					<Image src="/cellulite.png" alt="CelluLite Data" width={180} height={60} className="w-[180px] h-auto" style={{ height: 'auto' }} />
 					<div className="text-sm font-semibold"><span className="text-cyan-500"></span></div>
 				</div>
 
