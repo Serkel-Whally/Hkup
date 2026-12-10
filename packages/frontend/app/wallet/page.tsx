@@ -121,7 +121,7 @@ export default function WalletPage() {
 
   return (
     <DashboardShell active="/wallet">
-      <main className="mx-auto max-w-5xl space-y-6">
+      <main className="mx-auto w-full max-w-7xl space-y-6 lg:space-y-8">
         <header>
           <p className="text-sm font-semibold text-sky-600">Your account</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Wallet</h1>
@@ -131,8 +131,8 @@ export default function WalletPage() {
         {error ? <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p> : null}
         {notice ? <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">{notice}</p> : null}
 
-        <section className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
-          <div className="rounded-2xl bg-gradient-to-br from-sky-700 to-cyan-500 p-6 text-white shadow-sm sm:p-8">
+        <section className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+          <div className="relative isolate overflow-hidden rounded-3xl bg-slate-950 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8 before:absolute before:-right-16 before:-top-24 before:-z-10 before:h-72 before:w-72 before:rounded-full before:bg-sky-500/30 before:blur-3xl">
             <div className="flex items-center gap-2 text-sm text-white/85"><WalletCards size={18} /> Available wallet balance</div>
             <p className="mt-4 text-3xl font-bold tracking-tight">
               {loading ? "Loading..." : balance === null ? "Unavailable" : `GH₵ ${balance.toFixed(2)}`}
@@ -140,7 +140,7 @@ export default function WalletPage() {
             <p className="mt-2 text-sm text-white/80">Your spendable balance after verified funding and completed purchases.</p>
           </div>
 
-          <form onSubmit={handleFunding} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <form onSubmit={handleFunding} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
             <div>
               <h2 className="font-semibold text-slate-900">Fund wallet</h2>
               <p className="mt-1 text-sm text-slate-500">Choose an amount and complete payment with Paystack.</p>
@@ -169,7 +169,7 @@ export default function WalletPage() {
           </form>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4">
             <h2 className="font-semibold text-slate-900">Wallet activity</h2>
             <p className="mt-1 text-sm text-slate-500">Your wallet credits, data purchases and recent funding attempts.</p>
