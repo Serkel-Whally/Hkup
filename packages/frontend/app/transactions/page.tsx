@@ -106,19 +106,19 @@ export default function TransactionsPage() {
 
   return (
     <DashboardShell active="/transactions">
-      <main className="mx-auto max-w-5xl space-y-6">
+      <main className="mx-auto w-full max-w-7xl space-y-6 lg:space-y-8">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-sky-600">Account activity</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Transactions</h1>
             <p className="mt-2 text-sm text-slate-600">Track payments and data bundle orders made on your account.</p>
           </div>
-          <Link href="/buy-data" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">
+          <Link href="/buy-data" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-3 text-sm font-bold text-white hover:bg-sky-700">
             Buy data <ArrowRight size={16} />
           </Link>
         </header>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Transaction history">
+        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Transaction history">
           {!loading && !error && orders.length > 0 ? (
             <div className="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
