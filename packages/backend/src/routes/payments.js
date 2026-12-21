@@ -171,7 +171,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
     const order = await Order.findOne({ orderId: reference, userId: req.user._id });
     if (!order) return res.status(404).json({ error: 'Order not found' });
     if (order.paymentStatus === 'PAID') return res.json({ ok: true, order });
-    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
+    const awaiting = order.paymentStatus === 'PENDING' && order.orderStatus === 'AWAITING_PAYMENT';
+    const failedPayment = order.paymentStatus === 'FAILED' && order.orderStatus === 'FAILED';
+    if (!awaiting && !failedPayment) {
       return res.status(409).json({ error: 'Order is no longer awaiting payment' });
     }
     await ensurePaymentRecord({
@@ -186,7 +188,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
       return res.status(502).json({ error: 'Paystack returned a mismatched payment reference' });
     }
     if (verification.status !== 'success') {
-      if (['failed', 'abandoned'].includes(verification.status)) {
+      if (verification.status === 'failed') {
         await Order.updateOne(
           { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
           { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment was not successful' } }
@@ -212,8 +214,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
     }
 
     await Order.updateOne(
-      { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
+      { _id: order._id, paymentStatus: { $in: ['PENDING', 'FAILED'] }, orderStatus: { $in: ['AWAITING_PAYMENT', 'FAILED'] } },
       { $set: {
+        failureReason: null,
         paymentStatus: 'PAID',
         orderStatus: 'PAID',
         paidAt: new Date(),
@@ -291,13 +294,16 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
       && data.status === 'success'
       && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
     const retryFailedWebhook = order.paymentStatus === 'FAILED' && event === 'charge.failed';
-    if (!awaitingPayment && !lateSuccessfulWebhook && !retryFailedWebhook) return res.json({ received: true });
+    const recoverable = order.paymentStatus === 'FAILED' && order.orderStatus === 'FAILED'
+      && event === 'charge.success' && data.status === 'success'
+      && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
+    if (!awaitingPayment && !recoverable && !lateSuccessfulWebhook && !retryFailedWebhook) return res.json({ received: true });
     await ensurePaymentRecord({
       reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
       orderId: order.orderId, amount: order.amount, currency: order.currency,
       provider: 'Paystack', channel: order.paymentMethod,
     });
-    if (!awaitingPayment) {
+    if (!awaitingPayment && !recoverable) {
       await settlePayment(reference, data, event);
       return res.json({ received: true });
     }
@@ -311,8 +317,9 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
 
     if (paymentSucceeded) {
       const updateResult = await Order.updateOne(
-        { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
+        { _id: order._id, paymentStatus: { $in: ['PENDING', 'FAILED'] }, orderStatus: { $in: ['AWAITING_PAYMENT', 'FAILED'] } },
         { $set: {
+          failureReason: null,
           paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: new Date(),
           providerPaymentId: data.id ? String(data.id) : reference,
         } }

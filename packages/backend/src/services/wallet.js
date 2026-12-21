@@ -34,6 +34,8 @@ function getWalletSettlement(funding, payment, reference, event) {
 async function settleWalletFunding(reference, payment, event) {
   const funding = await WalletTransaction.findOne({ reference });
   if (!funding) return null;
+  // Pending, ongoing or abandoned is not a final answer: the customer may still pay.
+  if (!event && !['success', 'failed', 'reversed'].includes(payment?.status)) return funding;
 
   await ensurePaymentRecord({
     reference: funding.reference, userId: funding.userId, purpose: 'WALLET_FUNDING',
@@ -41,7 +43,9 @@ async function settleWalletFunding(reference, payment, event) {
     provider: funding.paymentProvider || 'Paystack', channel: 'Wallet funding',
   });
   const update = getWalletSettlement(funding, payment, reference, event);
-  if (funding.status !== 'PENDING') {
+  // A confirmed, matching success may recover funding previously marked as failed.
+  const recovering = funding.status === 'FAILED' && update.status === 'COMPLETED';
+  if (funding.status !== 'PENDING' && !recovering) {
     const matchesExistingOutcome = funding.status === 'COMPLETED'
       ? update.status === 'COMPLETED'
       : funding.status === 'FAILED' && update.status === 'FAILED';
@@ -53,7 +57,7 @@ async function settleWalletFunding(reference, payment, event) {
   }
 
   const settled = await WalletTransaction.findOneAndUpdate(
-    { reference, status: 'PENDING' },
+    { reference, status: recovering ? 'FAILED' : 'PENDING' },
     { $set: update },
     { new: true }
   );

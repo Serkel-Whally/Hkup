@@ -43,6 +43,12 @@ async function submitPaidOrder(orderId) {
     return order;
   }
 
+  if (Number(order.refundReservedAmount || 0) > 0.000001) {
+    const error = new Error('Resolve the outstanding refund before sending this order');
+    error.statusCode = 409;
+    throw error;
+  }
+
   const bundle = await Bundle.findOne({ bundleId: order.bundleId }).lean();
   if (!bundle) throw new Error('The purchased bundle no longer exists');
 
@@ -70,7 +76,7 @@ async function submitPaidOrder(orderId) {
   const callbackToken = providerName === 'TECHLINK' ? crypto.randomBytes(32).toString('hex') : null;
   const callbackTokenHash = callbackToken ? crypto.createHash('sha256').update(callbackToken).digest('hex') : null;
   const claim = await Order.findOneAndUpdate(
-    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null },
+    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null, refundReservedAmount: { $not: { $gt: 0.000001 } } },
     { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING', providerCallbackTokenHash: callbackTokenHash } },
     { new: true }
   );
@@ -130,7 +136,10 @@ async function submitPaidOrder(orderId) {
       } },
       { new: true }
     );
-    if (updated) return updated;
+    if (updated) {
+      if (!ambiguous) await notifyFulfillment(updated, 'FAILED');
+      return updated;
+    }
     throw error;
   }
 }

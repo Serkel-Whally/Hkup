@@ -87,10 +87,11 @@ async function ensurePaymentRecord(input) {
 
 async function settlePayment(reference, providerPayment, event) {
   const payment = await Payment.findOne({ reference });
-  if (!payment || payment.status !== 'PENDING') return payment;
+  if (!payment || !['PENDING', 'FAILED'].includes(payment.status)) return payment;
   const update = getPaymentSettlement(payment, providerPayment, reference, event);
+  if (payment.status === 'FAILED' && update.status !== 'SUCCESS') return payment;
   const settled = await Payment.findOneAndUpdate(
-    { reference, status: 'PENDING' },
+    { reference, status: payment.status },
     { $set: update },
     { new: true }
   );

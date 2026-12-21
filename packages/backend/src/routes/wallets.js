@@ -149,7 +149,7 @@ router.post('/fund/verify', async (req, res) => {
     });
     if (!funding) return res.status(404).json({ error: 'Wallet funding not found' });
 
-    if (funding.status === 'PENDING') {
+    if (funding.status !== 'COMPLETED') {
       const verification = await verifyTransaction(reference);
       if (!verification) {
         return res.status(502).json({ error: 'Paystack verification failed' });
@@ -162,6 +162,7 @@ router.post('/fund/verify', async (req, res) => {
       userId: req.user._id,
     }).lean();
     if (!settled) return res.status(404).json({ error: 'Wallet funding not found' });
+    if (settled.status === 'PENDING') return res.json({ ok: false, transaction: settled });
     if (settled.status !== 'COMPLETED') {
       return res.status(400).json({ error: settled.failureReason || 'Wallet funding is not complete', transaction: settled });
     }
