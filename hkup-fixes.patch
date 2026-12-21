@@ -1,0 +1,275 @@
+diff --git a/.gitignore b/.gitignore
+index 7a86681..595b7b8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -2,7 +2,6 @@
+ node_modules
+ **/node_modules
+ 
+-yarn.lock
+ package-lock.json
+ pnpm-lock.yaml
+ 
+diff --git a/docker-compose.yml b/docker-compose.yml
+index fdaf4e1..d0991a6 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -1,6 +1,12 @@
+ services:
+   mongo:
+     image: mongo:6.0
++    # Transactions need a replica set, even with a single node.
++    command: ["--replSet", "rs0", "--bind_ip_all"]
++    healthcheck:
++      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)"]
++      interval: 5s
++      retries: 20
+     restart: unless-stopped
+     ports:
+       - "27017:27017"
+@@ -14,14 +20,15 @@ services:
+       - "5000:5000"
+     environment:
+       PORT: 5000
+-      MONGODB_URI: mongodb://mongo:27017/whally
++      MONGODB_URI: mongodb://mongo:27017/whally?replicaSet=rs0
+       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+       PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:?Set PAYSTACK_SECRET_KEY in your environment}
+       JWT_SECRET: ${JWT_SECRET:?Set a strong JWT_SECRET (32+ characters)}
+       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?Set SEED_ADMIN_EMAIL in your environment}
+       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set a strong SEED_ADMIN_PASSWORD (16+ characters)}
+     depends_on:
+-      - mongo
++      mongo:
++        condition: service_healthy
+     volumes:
+       - ./packages/backend:/app
+     working_dir: /app
+diff --git a/packages/backend/src/routes/payments.js b/packages/backend/src/routes/payments.js
+index 32e3ebd..e9e13cb 100644
+--- a/packages/backend/src/routes/payments.js
++++ b/packages/backend/src/routes/payments.js
+@@ -171,7 +171,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
+     const order = await Order.findOne({ orderId: reference, userId: req.user._id });
+     if (!order) return res.status(404).json({ error: 'Order not found' });
+     if (order.paymentStatus === 'PAID') return res.json({ ok: true, order });
+-    if (order.paymentStatus !== 'PENDING' || order.orderStatus !== 'AWAITING_PAYMENT') {
++    const awaiting = order.paymentStatus === 'PENDING' && order.orderStatus === 'AWAITING_PAYMENT';
++    const failedPayment = order.paymentStatus === 'FAILED' && order.orderStatus === 'FAILED';
++    if (!awaiting && !failedPayment) {
+       return res.status(409).json({ error: 'Order is no longer awaiting payment' });
+     }
+     await ensurePaymentRecord({
+@@ -186,7 +188,7 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
+       return res.status(502).json({ error: 'Paystack returned a mismatched payment reference' });
+     }
+     if (verification.status !== 'success') {
+-      if (['failed', 'abandoned'].includes(verification.status)) {
++      if (verification.status === 'failed') {
+         await Order.updateOne(
+           { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
+           { $set: { paymentStatus: 'FAILED', orderStatus: 'FAILED', failureReason: 'Payment was not successful' } }
+@@ -212,8 +214,9 @@ router.post('/paystack/verify', express.json(), requireAuth, async (req, res) =>
+     }
+ 
+     await Order.updateOne(
+-      { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
++      { _id: order._id, paymentStatus: { $in: ['PENDING', 'FAILED'] }, orderStatus: { $in: ['AWAITING_PAYMENT', 'FAILED'] } },
+       { $set: {
++        failureReason: null,
+         paymentStatus: 'PAID',
+         orderStatus: 'PAID',
+         paidAt: new Date(),
+@@ -291,13 +294,16 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
+       && data.status === 'success'
+       && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
+     const retryFailedWebhook = order.paymentStatus === 'FAILED' && event === 'charge.failed';
+-    if (!awaitingPayment && !lateSuccessfulWebhook && !retryFailedWebhook) return res.json({ received: true });
++    const recoverable = order.paymentStatus === 'FAILED' && order.orderStatus === 'FAILED'
++      && event === 'charge.success' && data.status === 'success'
++      && isPaystackPaymentMatch(data, { reference, amount: order.amount, currency: order.currency });
++    if (!awaitingPayment && !recoverable && !lateSuccessfulWebhook && !retryFailedWebhook) return res.json({ received: true });
+     await ensurePaymentRecord({
+       reference: order.orderId, userId: order.userId, purpose: 'ORDER_PAYMENT',
+       orderId: order.orderId, amount: order.amount, currency: order.currency,
+       provider: 'Paystack', channel: order.paymentMethod,
+     });
+-    if (!awaitingPayment) {
++    if (!awaitingPayment && !recoverable) {
+       await settlePayment(reference, data, event);
+       return res.json({ received: true });
+     }
+@@ -311,8 +317,9 @@ router.post('/paystack/webhook', express.raw({ type: 'application/json' }), asyn
+ 
+     if (paymentSucceeded) {
+       const updateResult = await Order.updateOne(
+-        { _id: order._id, paymentStatus: 'PENDING', orderStatus: 'AWAITING_PAYMENT' },
++        { _id: order._id, paymentStatus: { $in: ['PENDING', 'FAILED'] }, orderStatus: { $in: ['AWAITING_PAYMENT', 'FAILED'] } },
+         { $set: {
++          failureReason: null,
+           paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: new Date(),
+           providerPaymentId: data.id ? String(data.id) : reference,
+         } }
+diff --git a/packages/backend/src/routes/wallets.js b/packages/backend/src/routes/wallets.js
+index 74df503..a8c9167 100644
+--- a/packages/backend/src/routes/wallets.js
++++ b/packages/backend/src/routes/wallets.js
+@@ -149,7 +149,7 @@ router.post('/fund/verify', async (req, res) => {
+     });
+     if (!funding) return res.status(404).json({ error: 'Wallet funding not found' });
+ 
+-    if (funding.status === 'PENDING') {
++    if (funding.status !== 'COMPLETED') {
+       const verification = await verifyTransaction(reference);
+       if (!verification) {
+         return res.status(502).json({ error: 'Paystack verification failed' });
+@@ -162,6 +162,7 @@ router.post('/fund/verify', async (req, res) => {
+       userId: req.user._id,
+     }).lean();
+     if (!settled) return res.status(404).json({ error: 'Wallet funding not found' });
++    if (settled.status === 'PENDING') return res.json({ ok: false, transaction: settled });
+     if (settled.status !== 'COMPLETED') {
+       return res.status(400).json({ error: settled.failureReason || 'Wallet funding is not complete', transaction: settled });
+     }
+diff --git a/packages/backend/src/services/fulfillment.js b/packages/backend/src/services/fulfillment.js
+index 8b42c27..07aed47 100644
+--- a/packages/backend/src/services/fulfillment.js
++++ b/packages/backend/src/services/fulfillment.js
+@@ -43,6 +43,12 @@ async function submitPaidOrder(orderId) {
+     return order;
+   }
+ 
++  if (Number(order.refundReservedAmount || 0) > 0.000001) {
++    const error = new Error('Resolve the outstanding refund before sending this order');
++    error.statusCode = 409;
++    throw error;
++  }
++
+   const bundle = await Bundle.findOne({ bundleId: order.bundleId }).lean();
+   if (!bundle) throw new Error('The purchased bundle no longer exists');
+ 
+@@ -70,7 +76,7 @@ async function submitPaidOrder(orderId) {
+   const callbackToken = providerName === 'TECHLINK' ? crypto.randomBytes(32).toString('hex') : null;
+   const callbackTokenHash = callbackToken ? crypto.createHash('sha256').update(callbackToken).digest('hex') : null;
+   const claim = await Order.findOneAndUpdate(
+-    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null },
++    { _id: order._id, paymentStatus: 'PAID', orderStatus: { $in: ['PAID', 'FAILED', 'PROCESSING'] }, fulfillmentStatus: { $in: ['NOT_SUBMITTED', 'REJECTED'] }, providerReference: null, refundReservedAmount: { $not: { $gt: 0.000001 } } },
+     { $set: { orderStatus: 'PROCESSING', fulfillmentProvider: providerName, fulfillmentStatus: 'SUBMITTING', providerCallbackTokenHash: callbackTokenHash } },
+     { new: true }
+   );
+@@ -130,7 +136,10 @@ async function submitPaidOrder(orderId) {
+       } },
+       { new: true }
+     );
+-    if (updated) return updated;
++    if (updated) {
++      if (!ambiguous) await notifyFulfillment(updated, 'FAILED');
++      return updated;
++    }
+     throw error;
+   }
+ }
+diff --git a/packages/backend/src/services/payments.js b/packages/backend/src/services/payments.js
+index 253e297..6e72de1 100644
+--- a/packages/backend/src/services/payments.js
++++ b/packages/backend/src/services/payments.js
+@@ -87,10 +87,11 @@ async function ensurePaymentRecord(input) {
+ 
+ async function settlePayment(reference, providerPayment, event) {
+   const payment = await Payment.findOne({ reference });
+-  if (!payment || payment.status !== 'PENDING') return payment;
++  if (!payment || !['PENDING', 'FAILED'].includes(payment.status)) return payment;
+   const update = getPaymentSettlement(payment, providerPayment, reference, event);
++  if (payment.status === 'FAILED' && update.status !== 'SUCCESS') return payment;
+   const settled = await Payment.findOneAndUpdate(
+-    { reference, status: 'PENDING' },
++    { reference, status: payment.status },
+     { $set: update },
+     { new: true }
+   );
+diff --git a/packages/backend/src/services/wallet.js b/packages/backend/src/services/wallet.js
+index dac7b3d..fb1261e 100644
+--- a/packages/backend/src/services/wallet.js
++++ b/packages/backend/src/services/wallet.js
+@@ -34,6 +34,8 @@ function getWalletSettlement(funding, payment, reference, event) {
+ async function settleWalletFunding(reference, payment, event) {
+   const funding = await WalletTransaction.findOne({ reference });
+   if (!funding) return null;
++  // Pending, ongoing or abandoned is not a final answer: the customer may still pay.
++  if (!event && !['success', 'failed', 'reversed'].includes(payment?.status)) return funding;
+ 
+   await ensurePaymentRecord({
+     reference: funding.reference, userId: funding.userId, purpose: 'WALLET_FUNDING',
+@@ -41,7 +43,9 @@ async function settleWalletFunding(reference, payment, event) {
+     provider: funding.paymentProvider || 'Paystack', channel: 'Wallet funding',
+   });
+   const update = getWalletSettlement(funding, payment, reference, event);
+-  if (funding.status !== 'PENDING') {
++  // A confirmed, matching success may recover funding previously marked as failed.
++  const recovering = funding.status === 'FAILED' && update.status === 'COMPLETED';
++  if (funding.status !== 'PENDING' && !recovering) {
+     const matchesExistingOutcome = funding.status === 'COMPLETED'
+       ? update.status === 'COMPLETED'
+       : funding.status === 'FAILED' && update.status === 'FAILED';
+@@ -53,7 +57,7 @@ async function settleWalletFunding(reference, payment, event) {
+   }
+ 
+   const settled = await WalletTransaction.findOneAndUpdate(
+-    { reference, status: 'PENDING' },
++    { reference, status: recovering ? 'FAILED' : 'PENDING' },
+     { $set: update },
+     { new: true }
+   );
+diff --git a/packages/backend/test/late-payment.test.js b/packages/backend/test/late-payment.test.js
+new file mode 100644
+index 0000000..3623c19
+--- /dev/null
++++ b/packages/backend/test/late-payment.test.js
+@@ -0,0 +1,47 @@
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const Payment = require('../src/models/Payment');
++const WalletTransaction = require('../src/models/WalletTransaction');
++const WalletLedger = require('../src/models/WalletLedger');
++const { settleWalletFunding } = require('../src/services/wallet');
++
++function setup(t, status) {
++  const funding = { _id: 'f', reference: 'r', userId: 'u', amount: 50, currency: 'GHS', status };
++  const payment = { reference: 'r', userId: 'u', purpose: 'WALLET_FUNDING', amount: 50, currency: 'GHS', status };
++  const apply = (doc) => async (filter, { $set }) => (filter.status === doc.status ? Object.assign(doc, $set) : null);
++  t.mock.method(WalletTransaction, 'findOne', async () => funding);
++  t.mock.method(WalletTransaction, 'findOneAndUpdate', apply(funding));
++  t.mock.method(Payment, 'findOne', async () => payment);
++  t.mock.method(Payment, 'findOneAndUpdate', apply(payment));
++  // Pretend the ledger entry already exists so no database session is needed.
++  const ledger = t.mock.method(WalletLedger, 'findOne', () => ({
++    lean: async () => ({ userId: 'u', type: 'FUNDING', direction: 'CREDIT', amountPesewas: 5000 }),
++  }));
++  return { funding, payment, ledger };
++}
++const paystack = (status) => ({ reference: 'r', status, amount: 5000, currency: 'GHS' });
++
++for (const status of ['pending', 'ongoing', 'abandoned']) {
++  test(`${status} verification stays pending, then a success webhook completes it`, async (t) => {
++    const { funding, payment, ledger } = setup(t, 'PENDING');
++    await settleWalletFunding('r', paystack(status));
++    assert.equal(funding.status, 'PENDING');
++    await settleWalletFunding('r', paystack('success'), 'charge.success');
++    assert.equal(funding.status, 'COMPLETED');
++    assert.equal(payment.status, 'SUCCESS');
++    assert.equal(ledger.mock.callCount(), 1);
++  });
++}
++
++test('a late confirmed success recovers failed funding', async (t) => {
++  const { funding, payment } = setup(t, 'FAILED');
++  await settleWalletFunding('r', paystack('success'), 'charge.success');
++  assert.equal(funding.status, 'COMPLETED');
++  assert.equal(payment.status, 'SUCCESS');
++});
++
++test('a wrong amount does not recover failed funding', async (t) => {
++  const { funding } = setup(t, 'FAILED');
++  await settleWalletFunding('r', { ...paystack('success'), amount: 1 }, 'charge.success');
++  assert.equal(funding.status, 'FAILED');
++});
