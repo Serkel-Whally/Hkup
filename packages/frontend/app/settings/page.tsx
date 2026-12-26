@@ -73,17 +73,17 @@ export default function SettingsPage() {
 
   return (
     <DashboardShell active="/settings">
-      <main className="mx-auto max-w-4xl space-y-7 pb-12">
+      <main className="mx-auto max-w-4xl space-y-7 pb-12 sm:space-y-8">
         <header className="pt-2">
           <button type="button" onClick={() => router.back()} className="mb-8 inline-flex items-center gap-3 text-base font-semibold text-slate-600 transition hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300">
             <ArrowLeft size={22} /> Back
           </button>
           <p className="text-sm font-bold uppercase tracking-[.2em] text-cyan-700 dark:text-cyan-300">Make it yours</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-5xl">Settings</h1>
-          <p className="mt-3 text-lg text-slate-500 dark:text-slate-400">Manage your account, appearance and privacy.</p>
+          <p className="mt-3 text-lg leading-7 text-slate-500 dark:text-slate-400">Manage your account, appearance and privacy.</p>
         </header>
 
-        <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
           <SectionHeading icon={<Palette size={25} />} title="Appearance" description="Choose the look that feels right for you." />
           <div className="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
             {appearanceOptions.map(({ value, title, description, icon: Icon }) => {
@@ -101,7 +101,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
           <SectionHeading icon={<UserRound size={25} />} title="Personal information" description="Keep your contact details up to date." />
           <form onSubmit={save} className="space-y-6 border-t border-slate-100 p-4 dark:border-slate-800 sm:p-6">
             <div className="flex items-center gap-4 rounded-[22px] bg-slate-50 p-4 dark:bg-slate-900/70 sm:p-5">
@@ -134,7 +134,7 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
           <SectionHeading icon={<ShieldCheck size={25} />} title="Security & privacy" description="Information to help keep your account safe." />
           <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
             <div className="flex gap-4 px-1 py-4 sm:px-2">
@@ -146,7 +146,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
           <SectionHeading icon={<CircleHelp size={25} />} title="Support" description="We're here when you need a hand." />
           <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
             <SettingsLink href="/support" icon={<CircleHelp size={25} />} title="Help centre" description="Get help with orders, payments and your account" />
