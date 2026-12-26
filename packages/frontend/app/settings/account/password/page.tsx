@@ -17,7 +17,7 @@ export default function PasswordSettingsPage(){
   finally{setBusy(false);}
  }
  return <DashboardShell active="/settings"><main className="mx-auto max-w-2xl pb-12">
-  <button onClick={()=>router.back()} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Account</button>
+  <button onClick={()=>router.push("/settings/account")} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Account</button>
   <div className="mb-7"><p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600 dark:text-sky-400">Login and security</p><h1 className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white">Password</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Use a secure, private reset link to choose a new password.</p></div>
   <section className="space-y-5 border-y border-slate-200 bg-white px-4 py-6 dark:border-slate-800 dark:bg-[#0b1014] sm:px-6">
    <div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><KeyRound size={20}/></span><div><h2 className="font-semibold text-slate-900 dark:text-white">Reset your password</h2><p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">We will request a password reset email for the address below. The link expires after a limited time and can only be used once.</p></div></div>
