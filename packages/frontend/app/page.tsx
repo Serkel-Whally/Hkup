@@ -74,7 +74,7 @@ export default function LandingPage() {
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-20">
         <div className="flex flex-col justify-between gap-6 rounded-[2rem] bg-gradient-to-r from-[#0879c9] to-[#05a88b] p-7 text-white sm:p-10 md:flex-row md:items-center">
           <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-white/70">Ready when you are</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Find the bundle that works for you.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-white/85">Browse current offers and check the details before placing your order.</p></div>
-          <Link href="/buy-data" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-extrabold text-[#0879c9] transition hover:bg-sky-50">Browse data bundles <ArrowUpRight size={17} /></Link>
+          <Link href="/buy-data" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-extrabold text-[#0879c9] transition hover:bg-sky-50 dark:bg-slate-950 dark:text-sky-300 dark:hover:bg-slate-900">Browse data bundles <ArrowUpRight size={17} /></Link>
         </div>
       </section>
 

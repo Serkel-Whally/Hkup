@@ -26,6 +26,7 @@ import MobileBottomNavigation from "./mobile-bottom-navigation";
 import { CheckoutPage } from "@/app/checkout/checkout-form";
 import AnnouncementPopup from "./announcement-popup";
 import { toast } from "sonner";
+import { ThemeToggle } from "./theme-toggle";
 import { authHeaders, clearAuthSession, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 
 export function DashboardShell({ children, active = "/dashboard", hideNavigation = false, publicMode = false }: any) {
@@ -211,7 +212,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 				{publicMode ? (
 					<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
 						<Link href="/" className="text-lg font-extrabold tracking-tight text-slate-900">CelluLite <span className="text-sky-600">Data</span></Link>
-						<nav className="flex items-center gap-3"><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
+						<nav className="flex items-center gap-3"><ThemeToggle /><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
 					</header>
 				) : !shouldHideHeader && (
 					<header className="h-16 lg:h-20 flex items-center justify-between px-4 lg:px-8 xl:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
@@ -224,6 +225,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 						</div>
 
 						<div className="flex items-center gap-2 lg:gap-4 flex-shrink-0">
+							<ThemeToggle />
 							<Link href="/notifications" className="relative p-2 rounded-md hover:bg-slate-50" aria-label="Notifications">
 								<Bell size={22} />
 								{announcementUnreadCount > 0 ? (

@@ -1,35 +1,62 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { THEME_STORAGE_KEY } from "@/app/lib/theme";
 
-type Theme = "light" | "dark";
-type ThemeContextValue = { theme: Theme; setTheme: (theme: Theme) => void; cycleTheme: () => void };
+export type Theme = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
+type ThemeContextValue = {
+  theme: Theme;
+  resolvedTheme: ResolvedTheme;
+  mounted: boolean;
+  setTheme: (theme: Theme) => void;
+  cycleTheme: () => void;
+};
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [ready, setReady] = useState(false);
+  const [theme, setThemeState] = useState<Theme>("system");
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
+  const [mounted, setMounted] = useState(false);
 
+  // Read the saved choice once, in the browser.
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("xbundle-theme");
-    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
-    setReady(true);
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "light" || saved === "dark" || saved === "system") setThemeState(saved);
+    } catch {}
+    setMounted(true);
   }, []);
 
+  // Apply the theme, and follow the device setting while "system" is selected.
   useEffect(() => {
-    if (!ready) return;
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    window.localStorage.setItem("xbundle-theme", theme);
-  }, [ready, theme]);
+    if (!mounted) return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = theme === "dark" || (theme === "system" && query.matches);
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      setResolvedTheme(dark ? "dark" : "light");
+    };
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, [mounted, theme]);
 
-  const cycleTheme = () => setTheme((current) => current === "light" ? "dark" : "light");
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next);
+    try { window.localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
+  }, []);
 
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, cycleTheme }}>
-      {children}
-    </ThemeContext.Provider>
+  const cycleTheme = useCallback(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"), [resolvedTheme, setTheme]);
+
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, mounted, setTheme, cycleTheme }),
+    [theme, resolvedTheme, mounted, setTheme, cycleTheme],
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

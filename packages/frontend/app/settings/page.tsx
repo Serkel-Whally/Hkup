@@ -8,12 +8,13 @@ import { DashboardShell } from "@/app/components/dashboard-shell";
 import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 import {
   ArrowLeft, Check, ChevronRight, CircleHelp, FileText,
-  LockKeyhole, Moon, Palette, ShieldCheck, Sun, UserRound, Mail,
+  LockKeyhole, Monitor, Moon, Palette, ShieldCheck, Sun, UserRound, Mail,
 } from "lucide-react";
 
 const themeOptions = [
   { value: "light", label: "Light", description: "A bright, clear appearance.", icon: Sun },
   { value: "dark", label: "Dark", description: "A darker interface for low-light use.", icon: Moon },
+  { value: "system", label: "System", description: "Match your device setting automatically.", icon: Monitor },
 ] as const;
 
 type AccountUser = { name: string; email: string; phone: string };
@@ -83,9 +84,9 @@ export default function SettingsPage() {
         <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
           <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
             <span className="rounded-xl bg-violet-50 p-2.5 text-violet-700"><Palette size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Appearance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Choose Light or Dark mode. Your choice is saved on this device.</p></div>
+            <div><h2 className="font-extrabold text-slate-900">Appearance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Choose Light, Dark, or match your device. Your choice is saved on this device.</p></div>
           </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
+          <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
             {themeOptions.map(({ value, label, description, icon: Icon }) => {
               const selected = theme === value;
               return (
