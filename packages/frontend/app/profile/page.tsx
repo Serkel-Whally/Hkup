@@ -5,7 +5,7 @@ import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import {
   ArrowUpRight, CheckCircle2, ChevronRight, CreditCard, LockKeyhole,
-  ShieldCheck, UserRound, Wallet,
+  ShieldCheck, UserRound, Wallet, Headphones, Settings2,
 } from "lucide-react";
 import { getAuthSession } from "@/app/lib/auth";
 
@@ -25,55 +25,64 @@ export default function ProfilePage() {
     }
   }, []);
 
-  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
+  const initials = user.name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
 
   return (
     <DashboardShell active="/profile">
-      <main className="mx-auto max-w-6xl space-y-6 pb-8">
+      <main className="mx-auto max-w-4xl space-y-6 pb-10">
+        <header className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-sky-700 dark:text-sky-300">Your space</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Profile</h1>
+          </div>
+          <Link href="/settings" aria-label="Open settings" className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-sky-300 hover:text-sky-700 dark:border-slate-800 dark:bg-[#101820] dark:text-slate-300 dark:hover:border-sky-700 dark:hover:text-sky-300">
+            <Settings2 size={19} />
+          </Link>
+        </header>
+
         <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
-          <div className="flex flex-col gap-5 border-b border-slate-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50 p-5 dark:border-slate-800 dark:from-slate-900 dark:via-[#101820] dark:to-emerald-950/30 md:flex-row md:items-center md:justify-between md:p-7">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-xl font-bold text-white shadow-sm">{initials}</div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{user.name}</h1>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><CheckCircle2 size={12} /> Active</span>
+          <div className="h-24 bg-gradient-to-r from-sky-100 via-cyan-50 to-emerald-100 dark:from-[#102633] dark:via-[#10202a] dark:to-[#102c28]" />
+          <div className="px-5 pb-5 sm:px-7">
+            <div className="-mt-11 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex min-w-0 items-end gap-4">
+                <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full border-4 border-white bg-slate-900 text-2xl font-bold tracking-wide text-white shadow-md dark:border-[#0b1014] dark:bg-sky-900">{initials}</div>
+                <div className="min-w-0 pb-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-xl font-bold text-slate-950 dark:text-white">{user.name}</h2>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><CheckCircle2 size={12} /> Active</span>
+                  </div>
+                  <p className="mt-1 max-w-[260px] truncate text-sm text-slate-500 dark:text-slate-400">{user.email || "No email address available"}</p>
                 </div>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">CelluLite Data customer account</p>
-                <p className="mt-1 truncate text-sm text-sky-700 dark:text-sky-300">{user.email || "No email address available"}</p>
+              </div>
+              <Link href="/settings/account/personal-information" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800 dark:border-slate-700 dark:text-slate-200 dark:hover:border-sky-700 dark:hover:bg-sky-950/30 dark:hover:text-sky-200">Edit profile <ArrowUpRight size={15} /></Link>
+            </div>
+            <div className="mt-6 grid gap-3 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-900/70">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-slate-500 dark:bg-slate-800 dark:text-slate-300"><UserRound size={17} /></span>
+                <div className="min-w-0"><p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Full name</p><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{user.name}</p></div>
+              </div>
+              <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-900/70">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-slate-500 dark:bg-slate-800 dark:text-slate-300"><Headphones size={17} /></span>
+                <div className="min-w-0"><p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Phone number</p><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{user.phone || "Not provided"}</p></div>
               </div>
             </div>
-            <Link href="/settings/account/personal-information" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-600">Edit profile <ArrowUpRight size={16} /></Link>
-          </div>
-
-          <div className="grid gap-3 p-5 md:grid-cols-3 md:p-7">
-            <ProfileInfo icon={<UserRound size={18} />} label="Full name" value={user.name} />
-            <ProfileInfo icon={<span className="text-base font-semibold">@</span>} label="Email address" value={user.email || "Not provided"} />
-            <ProfileInfo icon={<span className="text-base font-semibold">☎</span>} label="Phone number" value={user.phone || "Not provided"} />
           </div>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="space-y-6">
-            <ProfilePanel title="Account overview" subtitle="Manage your personal details and account access.">
-              <ProfileAction href="/settings/account/personal-information" icon={<UserRound size={18} />} title="Personal information" description="Update your name and phone number" />
-              <ProfileAction href="/settings/account/password" icon={<LockKeyhole size={18} />} title="Password" description="Request a secure password reset link" />
-              <ProfileAction href="/settings/account/email" icon={<ShieldCheck size={18} />} title="Email address" description="View the email connected to your account" />
-            </ProfilePanel>
-          </div>
-
-          <div className="space-y-6">
-            <ProfilePanel title="Your activity" subtitle="Quick access to your CelluLite Data activity.">
-              <ProfileAction href="/transactions" icon={<CreditCard size={18} />} title="Transactions" description="Review your data purchases" />
-              <ProfileAction href="/wallet" icon={<Wallet size={18} />} title="Wallet" description="View your wallet and activity" />
-              <ProfileAction href="/buy-data" icon={<ArrowUpRight size={18} />} title="Buy data" description="Explore available bundles" />
-            </ProfilePanel>
-            <ProfilePanel title="Preferences & support" subtitle="Make the app work the way you prefer.">
-              <ProfileAction href="/settings" icon={<LockKeyhole size={18} />} title="Settings" description="Appearance, privacy and security options" />
-              <ProfileAction href="/support" icon={<ShieldCheck size={18} />} title="Help & support" description="Get help with orders and payments" />
-            </ProfilePanel>
-          </div>
-        </section>
+        <div className="grid gap-5 md:grid-cols-2">
+          <ProfilePanel title="Account" subtitle="Your details and account protection">
+            <ProfileAction href="/settings/account/personal-information" icon={<UserRound size={19} />} title="Personal information" description="Update your name and phone number" />
+            <ProfileAction href="/settings/account/password" icon={<LockKeyhole size={19} />} title="Password" description="Manage your sign-in security" />
+            <ProfileAction href="/settings/account/email" icon={<ShieldCheck size={19} />} title="Email address" description="View the email connected to your account" />
+          </ProfilePanel>
+          <ProfilePanel title="Your CelluLite" subtitle="Your wallet, purchases and preferences">
+            <ProfileAction href="/wallet" icon={<Wallet size={19} />} title="My wallet" description="View your balance and wallet activity" />
+            <ProfileAction href="/transactions" icon={<CreditCard size={19} />} title="Transactions" description="Review your data purchases and payments" />
+            <ProfileAction href="/buy-data" icon={<ArrowUpRight size={19} />} title="Buy data" description="Explore available data bundles" />
+            <ProfileAction href="/settings" icon={<Settings2 size={19} />} title="Settings" description="Appearance, privacy and notifications" />
+            <ProfileAction href="/support" icon={<Headphones size={19} />} title="Help & support" description="Get help with orders and payments" />
+          </ProfilePanel>
+        </div>
       </main>
     </DashboardShell>
   );
@@ -81,35 +90,19 @@ export default function ProfilePage() {
 
 function ProfilePanel({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1014] sm:p-6">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
-      </div>
-      <div className="space-y-3">{children}</div>
+    <section className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#0b1014] sm:p-5">
+      <div className="mb-3 px-1"><h2 className="text-base font-bold text-slate-950 dark:text-white">{title}</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p></div>
+      <div className="space-y-1">{children}</div>
     </section>
-  );
-}
-
-function ProfileInfo({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/60">
-      <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400">{icon}</div>
-      <p className="mt-3 text-xs font-medium uppercase tracking-[0.12em] text-slate-400">{label}</p>
-      <p className="mt-2 break-words text-base font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
   );
 }
 
 function ProfileAction({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-sky-200 hover:bg-sky-50/60 dark:border-slate-800 dark:hover:border-sky-900 dark:hover:bg-sky-950/20">
-      <span className="rounded-xl bg-slate-100 p-2.5 text-slate-600 transition group-hover:bg-white group-hover:text-sky-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-900 dark:group-hover:text-sky-300">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{title}</span>
-        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{description}</span>
-      </span>
-      <ChevronRight size={17} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-700" />
+    <Link href={href} className="group flex min-h-[68px] items-center gap-3 rounded-2xl px-2.5 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-900/80">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600 transition group-hover:bg-sky-50 group-hover:text-sky-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-sky-950/50 dark:group-hover:text-sky-300">{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</span><span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</span></span>
+      <ChevronRight size={17} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-300" />
     </Link>
   );
 }
