@@ -26,7 +26,7 @@ export default function SettingsPage() {
   return (
     <DashboardShell active="/settings">
       <main className="mx-auto max-w-3xl pb-12">
-        <button type="button" onClick={() => router.back()} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Back</button>
+        <button type="button" onClick={() => router.push("/profile")} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Back</button>
         <div className="mb-7">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600 dark:text-sky-400">Your preferences</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Settings</h1>
