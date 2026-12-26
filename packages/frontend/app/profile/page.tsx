@@ -4,7 +4,7 @@ import { useEffect,useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { getAuthSession } from "@/app/lib/auth";
-import { ArrowUpRight,ChevronRight,ClipboardList,Wallet,Settings } from "lucide-react";
+import { ChevronRight,ClipboardList,Wallet,Settings } from "lucide-react";
 
 type ProfileUser={name:string;email:string;phone:string};
 export default function ProfilePage(){
@@ -16,7 +16,6 @@ export default function ProfilePage(){
   <section className="border-y border-slate-200 bg-white px-5 py-8 text-center dark:border-slate-800 dark:bg-[#0b1014] sm:py-10">
    <div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-sky-500 to-cyan-700 text-2xl font-bold text-white shadow-lg shadow-sky-900/15">{initials}</div>
    <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">{user.name}</h2><p className="mt-1 break-all text-sm text-slate-500 dark:text-slate-400">{user.email||"Email address not provided"}</p>
-   <Link href="/settings/account/personal-information" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-sky-300 hover:text-sky-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-sky-500 dark:hover:text-sky-300">Edit personal information <ArrowUpRight size={15}/></Link>
   </section>
   <section><h2 className="mb-3 px-1 text-sm font-semibold text-slate-500 dark:text-slate-400">Your activity</h2><div className="overflow-hidden border-y border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0b1014]">
    <ProfileLink href="/wallet" icon={<Wallet size={20}/>} title="Wallet" description="Balance and wallet activity"/>
