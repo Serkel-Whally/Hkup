@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { logout as logoutSession } from "@/app/lib/auth";
 import { DashboardShell } from "@/app/components/dashboard-shell";
-import { ArrowLeft, ChevronRight, CircleHelp, Eye, LockKeyhole, LogOut, Palette, ShieldCheck, UserRound, Bell } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleHelp, Eye, LogOut, Palette, UserRound, Bell } from "lucide-react";
 import { toast } from "sonner";
 
 const items = [
@@ -12,7 +12,6 @@ const items = [
   { href: "/settings/appearance", icon: Palette, title: "Appearance", description: "Choose light or dark mode" },
   { href: "/notifications", icon: Bell, title: "Notifications", description: "Updates about orders and your account" },
   { href: "/privacy", icon: Eye, title: "Privacy", description: "Read how your information is handled" },
-  { href: "/settings/security", icon: ShieldCheck, title: "Security & scam protection", description: "Keep your account and payments safe" },
   { href: "/support", icon: CircleHelp, title: "Help & support", description: "Get help with an order or account issue" },
 ];
 
