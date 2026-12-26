@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { getAuthSession } from "@/app/lib/auth";
-import { ArrowLeft,KeyRound,Mail,ShieldCheck } from "lucide-react";
+import { ArrowLeft,KeyRound,Mail } from "lucide-react";
 
 export default function PasswordSettingsPage(){
  const router=useRouter();const [email,setEmail]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
