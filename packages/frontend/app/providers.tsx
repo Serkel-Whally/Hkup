@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { THEME_STORAGE_KEY } from "@/app/lib/theme";
 
-export type Theme = "light" | "dark" | "system";
+export type Theme = "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 type ThemeContextValue = {
   theme: Theme;
@@ -16,7 +16,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
   const [mounted, setMounted] = useState(false);
 
@@ -24,24 +24,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "light" || saved === "dark" || saved === "system") setThemeState(saved);
+      if (saved === "light" || saved === "dark") setThemeState(saved);
     } catch {}
     setMounted(true);
   }, []);
 
-  // Apply the theme, and follow the device setting while "system" is selected.
+  // Apply the explicitly selected light or dark theme.
   useEffect(() => {
     if (!mounted) return;
-    const query = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      const dark = theme === "dark" || (theme === "system" && query.matches);
+      const dark = theme === "dark";
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       setResolvedTheme(dark ? "dark" : "light");
     };
     apply();
-    query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
+
   }, [mounted, theme]);
 
   const setTheme = useCallback((next: Theme) => {

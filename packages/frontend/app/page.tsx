@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Check, Clock3, LockKeyhole, Smartphone, Zap } from "lucide-react";
-import { LandingHeader } from "./components/landing-header";
 
 const networks = [
   { name: "MTN", logo: "/mtn.svg", tone: "bg-[#fff7cc]" },
@@ -18,13 +17,12 @@ const benefits = [
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f9fc] text-[#142238]">
-      <LandingHeader />
-
       <section className="relative">
         <div className="pointer-events-none absolute -right-40 -top-28 h-[34rem] w-[34rem] rounded-full bg-sky-200/45 blur-3xl" />
         <div className="pointer-events-none absolute -left-40 bottom-0 h-80 w-80 rounded-full bg-emerald-100/60 blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 md:grid-cols-[1.05fr_.95fr] md:py-24">
           <div className="max-w-2xl">
+            <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-slate-800 dark:text-slate-100"><span className="grid h-8 w-8 place-items-center rounded-xl bg-[#0879c9] text-sm font-black text-white">C</span> CelluLite Data</Link>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3.5 py-2 text-xs font-extrabold uppercase tracking-[.12em] text-[#0879c9] shadow-sm">
               <span className="h-2 w-2 rounded-full bg-emerald-500" /> Your data, made simple
             </div>
@@ -80,7 +78,7 @@ export default function LandingPage() {
 
       <footer className="bg-[#0b1d32] text-white">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-10">
-          <p className="max-w-xl text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
+          <div className="max-w-xl"><p className="text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p><nav aria-label="Information links" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-300"><Link href="/about" className="hover:text-white">About</Link><Link href="/support" className="hover:text-white">Support</Link><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link><Link href="/login" className="hover:text-white">Log in</Link></nav></div>
           <p className="shrink-0 text-xs text-slate-400">© {new Date().getFullYear()}. All rights reserved.</p>
         </div>
       </footer>

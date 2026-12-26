@@ -196,12 +196,7 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 
 			{/* Main content area */}
 			<div className="min-w-0 flex-1 w-full max-w-full">
-				{publicMode ? (
-					<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
-						<Link href="/" className="text-lg font-extrabold tracking-tight text-slate-900">CelluLite <span className="text-sky-600">Data</span></Link>
-						<nav className="flex items-center gap-3"><ThemeToggle /><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
-					</header>
-				) : !shouldHideHeader && (
+				{!publicMode && !shouldHideHeader && (
 					<header className="h-16 lg:h-20 flex items-center justify-between px-4 lg:px-8 xl:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
 						<div className="flex items-center gap-4 flex-1 min-w-0">
 							<button className="lg:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
