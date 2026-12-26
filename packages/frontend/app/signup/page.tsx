@@ -65,20 +65,20 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
-      <div className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <main className="flex min-h-screen items-center justify-center bg-[#f6f8fb] px-5 py-12 dark:bg-[#090f14]">
+      <div className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0d151c] sm:p-8">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-xl font-bold text-sky-700">
             C
           </div>
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-sky-600">Create account</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">Sign up</h1>
-          <p className="mt-2 text-sm text-slate-600">Start buying data in a few quick steps.</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Sign up</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Start buying data in a few quick steps.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <div className="space-y-2">
-            <label htmlFor="name" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="name" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
               Full name
             </label>
             <input
@@ -87,13 +87,13 @@ export default function SignupPage() {
               autoComplete="name"
               value={form.name}
               onChange={updateField("name")}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 dark:text-white outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               placeholder="Your full name"
             />
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="phone" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="phone" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
               Phone number
             </label>
             <input
@@ -102,13 +102,13 @@ export default function SignupPage() {
               autoComplete="tel"
               value={form.phone}
               onChange={updateField("phone")}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 dark:text-white outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               placeholder="024XXXXXXX"
             />
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="email" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
               Email address
             </label>
             <input
@@ -117,14 +117,14 @@ export default function SignupPage() {
               autoComplete="email"
               value={form.email}
               onChange={updateField("email")}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 dark:text-white outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               placeholder="you@example.com"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="password" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Password
               </label>
               <button
@@ -141,14 +141,14 @@ export default function SignupPage() {
               autoComplete="new-password"
               value={form.password}
               onChange={updateField("password")}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 dark:text-white outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               placeholder="Create a password"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Confirm password
               </label>
               <button
@@ -165,13 +165,13 @@ export default function SignupPage() {
               autoComplete="new-password"
               value={form.confirmPassword}
               onChange={updateField("confirmPassword")}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 dark:text-white outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               placeholder="Repeat your password"
             />
           </div>
 
           {error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}
             </div>
           ) : null}
@@ -179,13 +179,13 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-sky-300"
+            className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-sky-300 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
           >
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
           Already have an account? {" "}
           <Link href="/login" className="font-semibold text-sky-600 hover:text-sky-700">
             Log in
