@@ -4,7 +4,7 @@ import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { authHeaders,getAuthSession,saveAuthSession } from "@/app/lib/auth";
-import { ArrowLeft,CheckCircle2,Mail,UserRound } from "lucide-react";
+import { ArrowLeft,Mail,UserRound } from "lucide-react";
 
 type AccountUser={name:string;email:string;phone:string};
 export default function PersonalInformationPage(){
