@@ -7,14 +7,13 @@ import { useTheme } from "@/app/providers";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 import {
-  ArrowLeft, Check, ChevronRight, CircleHelp, FileText,
-  LockKeyhole, Monitor, Moon, Palette, ShieldCheck, Sun, UserRound, Mail,
+  ArrowLeft, Check, ChevronRight, CircleHelp, FileText, LockKeyhole,
+  Moon, Palette, ShieldCheck, Sun, UserRound, Mail,
 } from "lucide-react";
 
 const themeOptions = [
-  { value: "light", label: "Light", description: "A bright, clear appearance.", icon: Sun },
-  { value: "dark", label: "Dark", description: "A darker interface for low-light use.", icon: Moon },
-  { value: "system", label: "System", description: "Match your device setting automatically.", icon: Monitor },
+  { value: "light", label: "Light", description: "Bright and easy to read.", icon: Sun },
+  { value: "dark", label: "Dark", description: "Easy on the eyes in low light.", icon: Moon },
 ] as const;
 
 type AccountUser = { name: string; email: string; phone: string };
@@ -45,8 +44,7 @@ export default function SettingsPage() {
     setFeedback(null);
     setSaving(true);
     try {
-      const apiUrl = "/backend";
-      const response = await fetch(apiUrl + "/api/auth/profile", {
+      const response = await fetch("/backend/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(draft),
@@ -73,87 +71,89 @@ export default function SettingsPage() {
 
   return (
     <DashboardShell active="/settings">
-      <div className="mx-auto max-w-5xl space-y-7 pb-8">
-        <div>
-          <button type="button" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/profile"); }} className="inline-flex items-center gap-2 text-sm font-bold text-sky-700 transition hover:text-sky-900"><ArrowLeft size={16} /> Go back</button>
-          <p className="mt-6 text-xs font-extrabold uppercase tracking-[.16em] text-sky-600">Personalise your experience</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900">Settings</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage how CelluLite Data looks and find the tools for your account.</p>
-        </div>
+      <div className="mx-auto max-w-4xl space-y-7 pb-10">
+        <header>
+          <button type="button" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/profile"); }} className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-full text-sm font-semibold text-slate-600 transition hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300">
+            <ArrowLeft size={17} /> Back
+          </button>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600 dark:text-sky-400">Make it yours</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 dark:text-white">Settings</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage your account, appearance and privacy.</p>
+        </header>
 
-        <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
-            <span className="rounded-xl bg-violet-50 p-2.5 text-violet-700"><Palette size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Appearance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Choose Light, Dark, or match your device. Your choice is saved on this device.</p></div>
-          </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
+        <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0d1319]">
+          <SectionHeader icon={<Palette size={19} />} title="Appearance" description="Choose the look that feels right for you." />
+          <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
             {themeOptions.map(({ value, label, description, icon: Icon }) => {
               const selected = theme === value;
               return (
                 <button key={value} type="button" onClick={() => setTheme(value)} aria-pressed={selected}
-                  className={`relative flex min-h-36 flex-col items-start rounded-2xl border p-4 text-left transition ${selected ? "border-sky-500 bg-sky-50/70 ring-2 ring-sky-100" : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"}`}>
-                  <span className={`grid h-10 w-10 place-items-center rounded-xl ${selected ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600"}`}><Icon size={19} /></span>
-                  <span className="mt-4 flex w-full items-center justify-between text-sm font-extrabold text-slate-900">{label}{selected ? <Check size={17} className="text-sky-700" /> : null}</span>
-                  <span className="mt-1 text-xs leading-5 text-slate-500">{description}</span>
+                  className={`flex min-h-[76px] items-center gap-3 rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${selected ? "border-sky-500 bg-sky-50/80 ring-1 ring-sky-200 dark:border-sky-400 dark:bg-sky-400/10 dark:ring-sky-400/30" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800"}`}>
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${selected ? "bg-sky-600 text-white dark:bg-sky-400 dark:text-slate-950" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}><Icon size={20} /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-slate-900 dark:text-white">{label}</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{description}</span></span>
+                  {selected ? <Check size={18} className="shrink-0 text-sky-700 dark:text-sky-300" /> : null}
                 </button>
               );
             })}
           </div>
-          <p className="px-5 pb-5 text-xs text-slate-400 sm:px-6">Current appearance: <span className="font-bold capitalize text-slate-600">{theme}</span></p>
+          <p className="px-5 pb-4 text-xs text-slate-400 dark:text-slate-500">Current appearance: <span className="font-semibold capitalize text-slate-600 dark:text-slate-300">{theme}</span></p>
         </section>
 
-        <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
-            <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700"><UserRound size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Account</h2><p className="mt-1 text-xs text-slate-500">Update your name and Ghana phone number.</p></div>
-          </div>
-          <div className="space-y-4 p-5 sm:p-6">
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-              <UserRound size={18} className="text-slate-500" />
-              <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current account</p><p className="mt-1 truncate text-sm font-bold text-slate-800">{user.name}</p><p className="truncate text-xs text-slate-500">{user.email || "No email address"}</p></div>
+        <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0d1319]">
+          <SectionHeader icon={<UserRound size={19} />} title="Personal information" description="Keep your contact details up to date." />
+          <div className="p-4 sm:p-5">
+            <div className="mb-5 flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"><UserRound size={20} /></span>
+              <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Signed-in account</p><p className="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p><p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email || "No email address"}</p></div>
             </div>
-            {feedback ? <p role="status" className={"rounded-xl p-3 text-xs " + (feedback.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{feedback.message}</p> : null}
+            {feedback ? <p role="status" className={"mb-4 rounded-xl p-3 text-xs " + (feedback.type === "success" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300")}>{feedback.message}</p> : null}
             <form onSubmit={saveProfile} className="space-y-4">
-              <div><label htmlFor="settings-account-name" className="mb-1.5 block text-xs font-bold text-slate-600">Full name</label><input id="settings-account-name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} maxLength={100} required autoComplete="name" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /></div>
-              <div><label htmlFor="settings-account-phone" className="mb-1.5 block text-xs font-bold text-slate-600">Ghana phone number</label><input id="settings-account-phone" type="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} autoComplete="tel" placeholder="0241234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm outline-none transition focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100" /><p className="mt-1.5 text-[11px] text-slate-500">Use a Ghana number, or leave it blank.</p></div>
-              <div><label className="mb-1.5 block text-xs font-bold text-slate-600">Email address</label><div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 text-sm text-slate-500"><Mail size={15} /> <span className="min-w-0 flex-1 truncate">{user.email || "Not provided"}</span><span className="text-[10px]">(read-only)</span></div></div>
-              <button type="submit" disabled={saving} className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{saving ? "Saving..." : "Save account changes"}</button>
+              <div><label htmlFor="settings-account-name" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">Full name</label><input id="settings-account-name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} maxLength={100} required autoComplete="name" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-950 dark:focus:ring-sky-400/10" /></div>
+              <div><label htmlFor="settings-account-phone" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">Ghana phone number</label><input id="settings-account-phone" type="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} autoComplete="tel" placeholder="0241234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-950 dark:focus:ring-sky-400/10" /><p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Use a Ghana number, or leave it blank.</p></div>
+              <div><label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">Email address</label><div className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"><Mail size={16} /> <span className="min-w-0 flex-1 truncate">{user.email || "Not provided"}</span><span className="text-[10px]">(read-only)</span></div></div>
+              <button type="submit" disabled={saving} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto">{saving ? "Saving..." : "Save changes"}</button>
             </form>
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
-            <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><ShieldCheck size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Security & privacy</h2><p className="mt-1 text-xs text-slate-500">Helpful guidance for keeping your account safe.</p></div>
-          </div>
-          <div className="space-y-1 p-3 sm:p-4">
-            <div className="flex items-start gap-3 rounded-xl p-3"><LockKeyhole size={18} className="mt-0.5 text-slate-500" /><div><p className="text-sm font-bold text-slate-800">Keep your sign-in details safe</p><p className="mt-1 text-xs leading-5 text-slate-500">Never share your password, one-time passcode or mobile-money PIN. CelluLite Data will not ask you to disclose your PIN.</p></div></div>
-            <SettingsLink href="/privacy" icon={<ShieldCheck size={18} />} title="Privacy information" description="Read how the service handles your information" />
-            <SettingsLink href="/terms" icon={<FileText size={18} />} title="Terms of service" description="Review the terms for using CelluLite Data" />
+        <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0d1319]">
+          <SectionHeader icon={<ShieldCheck size={19} />} title="Security & privacy" description="Information to help keep your account safe." />
+          <div className="p-2 sm:p-3">
+            <div className="flex items-start gap-3 rounded-xl p-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><LockKeyhole size={18} /></span>
+              <div><p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Protect your sign-in details</p><p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Never share your password, one-time passcode or mobile-money PIN. CelluLite Data will not ask you to disclose your PIN.</p></div>
+            </div>
+            <SettingsLink href="/privacy" icon={<ShieldCheck size={18} />} title="Privacy information" description="How the service handles your information" />
+            <SettingsLink href="/terms" icon={<FileText size={18} />} title="Terms of service" description="The terms for using CelluLite Data" last />
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
-            <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700"><CircleHelp size={19} /></span>
-            <div><h2 className="font-extrabold text-slate-900">Support</h2><p className="mt-1 text-xs text-slate-500">Need assistance with an order or your account?</p></div>
-          </div>
-          <div className="p-3 sm:p-4"><SettingsLink href="/support" icon={<CircleHelp size={18} />} title="Help centre" description="Get help with orders, payments and your account" /></div>
+        <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0d1319]">
+          <SectionHeader icon={<CircleHelp size={19} />} title="Support" description="We're here when you need a hand." />
+          <div className="p-2 sm:p-3"><SettingsLink href="/support" icon={<CircleHelp size={18} />} title="Help centre" description="Get help with orders, payments and your account" last /></div>
         </section>
 
-        <p className="px-1 text-center text-xs text-slate-400">Your name and Ghana phone number can be edited here. Email address changes and password reset are not yet available.</p>
+        <p className="px-2 text-center text-xs leading-5 text-slate-400 dark:text-slate-500">Your name and Ghana phone number can be edited here. Email address changes and password reset are not yet available.</p>
       </div>
     </DashboardShell>
   );
 }
 
-function SettingsLink({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
+function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600 transition group-hover:bg-sky-50 group-hover:text-sky-700">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-slate-800">{title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span></span>
-      <ChevronRight size={18} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-700" />
+    <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{icon}</span>
+      <div><h2 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{description}</p></div>
+    </div>
+  );
+}
+
+function SettingsLink({ href, icon, title, description, last = false }: { href: string; icon: React.ReactNode; title: string; description: string; last?: boolean }) {
+  return (
+    <Link href={href} className={`group flex min-h-[68px] items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800/60 ${last ? "" : "border-b border-slate-100 dark:border-slate-800"}`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition group-hover:bg-sky-50 group-hover:text-sky-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-sky-400/10 dark:group-hover:text-sky-300">{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{description}</span></span>
+      <ChevronRight size={18} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-600" />
     </Link>
   );
 }
