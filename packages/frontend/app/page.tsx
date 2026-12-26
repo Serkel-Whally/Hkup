@@ -78,7 +78,7 @@ export default function LandingPage() {
 
       <footer className="bg-[#0b1d32] text-white">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-10">
-          <p className="max-w-xl text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p>
+          <div className="max-w-xl"><p className="text-sm leading-6 text-slate-300">A simpler way to explore mobile data bundles across Ghana. Find an option that fits, place your order and keep track of it in one place.</p><nav aria-label="Information links" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-300"><Link href="/about" className="hover:text-white">About</Link><Link href="/support" className="hover:text-white">Support</Link><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link><Link href="/login" className="hover:text-white">Log in</Link></nav></div>
           <p className="shrink-0 text-xs text-slate-400">© {new Date().getFullYear()}. All rights reserved.</p>
         </div>
       </footer>
