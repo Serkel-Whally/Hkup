@@ -4,7 +4,7 @@ import { useEffect,useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { getAuthSession } from "@/app/lib/auth";
-import { ArrowUpRight,ChevronRight,ClipboardList,Wallet,Settings,UserRound } from "lucide-react";
+import { ArrowUpRight,ChevronRight,ClipboardList,Wallet,Settings } from "lucide-react";
 
 type ProfileUser={name:string;email:string;phone:string};
 export default function ProfilePage(){
