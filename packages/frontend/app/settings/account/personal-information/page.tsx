@@ -27,7 +27,7 @@ export default function PersonalInformationPage(){
   finally{setSaving(false);}
  }
  return <DashboardShell active="/settings"><main className="mx-auto max-w-2xl pb-12">
-  <button onClick={()=>router.back()} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Account</button>
+  <button onClick={()=>router.push("/settings/account")} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-sky-600 dark:text-slate-400"><ArrowLeft size={17}/> Account</button>
   <div className="mb-7"><p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600 dark:text-sky-400">Account details</p><h1 className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white">Personal information</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Update the name and mobile number associated with your account.</p></div>
   <form onSubmit={save} className="space-y-5 border-y border-slate-200 bg-white px-4 py-6 dark:border-slate-800 dark:bg-[#0b1014] sm:px-6">
    <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900"><span className="grid h-11 w-11 place-items-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"><UserRound size={20}/></span><div className="min-w-0"><p className="text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p><p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p></div></div>
