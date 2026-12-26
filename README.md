@@ -103,4 +103,5 @@ Security improvements, hosted Paystack checkout, order idempotency, protected ad
 
 Live delivery is not yet verified. It still depends on real provider accounts, valid credentials, provider wallet funding, accurate bundle mappings, sandbox tests, and production configuration. Do not enable automatic live fulfillment until those steps have passed.
 
-Automated tests and deployment checks must be confirmed from their actual CI results; a pushed commit alone is not proof of a successful build or deployment.
+Automated tests and deployment checks must be confirmed from their actual CI results; a pushed commit alone is not proof of a successful build or deployment..
+
