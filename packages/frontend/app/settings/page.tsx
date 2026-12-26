@@ -31,6 +31,7 @@ const groups = [
       { href: "/settings/appearance", icon: Palette, title: "Appearance", description: "Choose light or dark mode" },
       { href: "/support", icon: CircleHelp, title: "Help centre", description: "Get help with orders, payments and your account" },
       { href: "/about", icon: Info, title: "About CelluLite Data", description: "Learn about the service and how it works" },
+      { href: "/terms", icon: Info, title: "Terms of service", description: "Read the terms for using CelluLite Data" },
     ],
   },
 ];
