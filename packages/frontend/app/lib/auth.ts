@@ -1,5 +1,19 @@
 const API_URL = "/backend";
 
+export const PROTECTED_ROOTS = [
+  "/dashboard", "/checkout", "/payment", "/transactions",
+  "/wallet", "/profile", "/settings", "/notifications",
+];
+export const GUEST_ONLY_PATHS = ["/login", "/signup", "/forgot-password"];
+
+export function isProtectedPath(pathname: string) {
+  return PROTECTED_ROOTS.some((root) => pathname === root || pathname.startsWith(root + "/"));
+}
+
+export function isGuestOnlyPath(pathname: string) {
+  return GUEST_ONLY_PATHS.includes(pathname);
+}
+
 export type AuthUser = { id: string; name?: string; email: string; phone?: string };
 const AUTH_STORAGE_KEY = "cellulite_auth_user";
 
@@ -34,6 +48,23 @@ export function clearAuthSession() {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     localStorage.removeItem("cellulite_auth");
   }
+}
+
+export async function logout(): Promise<boolean> {
+  let serverRevoked = false;
+  try {
+    const response = await fetch(`${API_URL}/api/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+    });
+    serverRevoked = response.ok || response.status === 401;
+  } catch {
+    serverRevoked = false;
+  } finally {
+    clearAuthSession();
+  }
+  return serverRevoked;
 }
 
 export function authHeaders(): Record<string, string> {
@@ -103,11 +134,7 @@ export function getSafeNextPath(candidate: string | null | undefined): string {
     const destination = new URL(candidate, window.location.origin);
     if (destination.origin !== window.location.origin) return "/dashboard";
     const path = destination.pathname;
-    const protectedRoots = [
-      "/dashboard", "/checkout", "/payment", "/transactions",
-      "/wallet", "/profile", "/settings", "/notifications",
-    ];
-    const allowed = protectedRoots.some((root) => path === root || path.startsWith(root + "/"));
+    const allowed = isProtectedPath(path);
     return allowed ? destination.pathname + destination.search + destination.hash : "/dashboard";
   } catch {
     return "/dashboard";

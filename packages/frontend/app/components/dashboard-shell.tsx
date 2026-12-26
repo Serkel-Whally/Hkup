@@ -27,7 +27,7 @@ import { CheckoutPage } from "@/app/checkout/checkout-form";
 import AnnouncementPopup from "./announcement-popup";
 import { toast } from "sonner";
 import { ThemeToggle } from "./theme-toggle";
-import { authHeaders, clearAuthSession, getAuthSession, saveAuthSession } from "@/app/lib/auth";
+import { authHeaders, clearAuthSession, getAuthSession, logout as logoutSession, saveAuthSession } from "@/app/lib/auth";
 
 export function DashboardShell({ children, active = "/dashboard", hideNavigation = false, publicMode = false }: any) {
 	const pathname = usePathname();
@@ -118,21 +118,8 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 	}, [pathname, redirectToLogin, publicMode]);
 
 	async function logout() {
-		let serverRevoked = false;
-		try {
-			const apiUrl = "/backend";
-			const response = await fetch(`${apiUrl}/api/auth/logout`, {
-				method: "POST",
-				headers: authHeaders(),
-				cache: "no-store",
-			});
-			serverRevoked = response.ok;
-		} catch {
-			serverRevoked = false;
-		} finally {
-			clearAuthSession();
-			router.replace("/login");
-		}
+		const serverRevoked = await logoutSession();
+		router.replace("/login");
 		if (serverRevoked) {
 			toast.success("Logged out", { description: "Your active sessions have been revoked." });
 		} else {

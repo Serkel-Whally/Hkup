@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ArrowLeftRight, Diamond, Headset, House, LogOut, UserRound, WalletCards, X } from "lucide-react";
-import { clearAuthSession } from "@/app/lib/auth";
+import { toast } from "sonner";
+import { logout as logoutSession } from "@/app/lib/auth";
 
 type NavigationDrawerProps = {
   open: boolean;
@@ -27,9 +28,11 @@ export default function NavigationDrawer({ open, activePath, onClose }: Navigati
   const router = useRouter();
 
   const handleLogout = async () => {
-    clearAuthSession();
+    const serverRevoked = await logoutSession();
     onClose();
     router.replace("/login");
+    if (serverRevoked) toast.success("Logged out");
+    else toast.warning("Signed out on this device", { description: "We couldn't reach the server to end your session everywhere." });
   };
 
   useEffect(() => {
