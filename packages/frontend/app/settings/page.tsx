@@ -75,7 +75,7 @@ export default function SettingsPage() {
     <DashboardShell active="/settings">
       <main className="mx-auto max-w-4xl space-y-7 pb-12 sm:space-y-8">
         <header className="pt-2">
-          <button type="button" onClick={() => router.back()} className="mb-8 inline-flex items-center gap-3 text-base font-semibold text-slate-600 transition hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300">
+          <button type="button" onClick={() => { if (window.history.length > 1) router.back(); else router.push("/profile"); }} className="mb-8 inline-flex items-center gap-3 text-base font-semibold text-slate-600 transition hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-300">
             <ArrowLeft size={22} /> Back
           </button>
           <p className="text-sm font-bold uppercase tracking-[.2em] text-cyan-700 dark:text-cyan-300">Make it yours</p>
