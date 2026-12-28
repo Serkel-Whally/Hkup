@@ -26,33 +26,11 @@ export default function LandingPage() {
 
   useEffect(() => {
     let mounted = true;
-    const session = getAuthSession();
+    const localSession = getAuthSession();
 
-    if (!session) {
-      setAuthState("signed-out");
-      return () => { mounted = false; };
-    }
-
-    const verifySession = async () => {
-      try {
-        const response = await fetch("/backend/api/auth/me", {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!response.ok) {
-          clearAuthSession();
-          if (mounted) setAuthState("signed-out");
-          return;
-        }
-
-        if (mounted) setAuthState("signed-in");
-        await refreshUnreadCount();
-      } catch {
-        // Keep the signed-in shell when the session is already present locally
-        // but the profile endpoint is temporarily unavailable.
-        if (mounted) setAuthState("signed-in");
-      }
-    };
+    // Show the authenticated header immediately when login has saved a session.
+    // Do not let a temporary proxy/API error incorrectly switch users to the public header.
+    if (localSession) setAuthState("signed-in");
 
     const refreshUnreadCount = async () => {
       try {
@@ -69,13 +47,54 @@ export default function LandingPage() {
       }
     };
 
+    const verifySession = async () => {
+      try {
+        const response = await fetch("/backend/api/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (response.ok) {
+          if (mounted) setAuthState("signed-in");
+          await refreshUnreadCount();
+          return;
+        }
+
+        // Only a definite authentication rejection should clear a saved session.
+        if (response.status === 401 || response.status === 403) {
+          clearAuthSession();
+          if (mounted) setAuthState("signed-out");
+          return;
+        }
+
+        // A 404/5xx from the proxy must not make an authenticated user see public navigation.
+        if (mounted) setAuthState(localSession ? "signed-in" : "signed-out");
+      } catch {
+        if (mounted) setAuthState(localSession ? "signed-in" : "signed-out");
+      }
+    };
+
+    const syncAuthState = () => {
+      const currentSession = getAuthSession();
+      if (currentSession) {
+        setAuthState("signed-in");
+        refreshUnreadCount();
+      } else {
+        setAuthState("signed-out");
+        setUnreadCount(0);
+      }
+    };
+
     verifySession();
-    const onNotificationsUpdated = () => { refreshUnreadCount(); };
-    window.addEventListener("cellulite-notifications-updated", onNotificationsUpdated);
+    window.addEventListener("cellulite-auth-changed", syncAuthState);
+    window.addEventListener("focus", syncAuthState);
+    window.addEventListener("cellulite-notifications-updated", refreshUnreadCount);
 
     return () => {
       mounted = false;
-      window.removeEventListener("cellulite-notifications-updated", onNotificationsUpdated);
+      window.removeEventListener("cellulite-auth-changed", syncAuthState);
+      window.removeEventListener("focus", syncAuthState);
+      window.removeEventListener("cellulite-notifications-updated", refreshUnreadCount);
     };
   }, []);
 
