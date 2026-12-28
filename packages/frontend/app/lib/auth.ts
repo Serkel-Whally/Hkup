@@ -10,6 +10,7 @@ export function saveAuthSession(session: AuthSession) {
     // Persist display-only account data. The credential lives in an HttpOnly cookie.
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: session.user }));
     localStorage.removeItem("cellulite_auth");
+    window.dispatchEvent(new Event("cellulite-auth-changed"));
   }
 }
 
@@ -33,6 +34,7 @@ export function clearAuthSession() {
   if (typeof window !== "undefined") {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     localStorage.removeItem("cellulite_auth");
+    window.dispatchEvent(new Event("cellulite-auth-changed"));
   }
 }
 
