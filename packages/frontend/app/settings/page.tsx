@@ -100,7 +100,7 @@ export default function SettingsPage() {
                 <button key={value} type="button" aria-pressed={selected} onClick={() => setTheme(value)}
                   className={`flex min-h-[84px] w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left transition sm:px-5 ${selected ? "border-cyan-500 bg-sky-50/80 dark:border-cyan-400 dark:bg-cyan-950/25" : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-[#0d1419] dark:hover:border-slate-600"}`}>
                   <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${selected ? "bg-sky-600 text-white dark:bg-cyan-400 dark:text-slate-950" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}><Icon size={23} /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-xl font-semibold text-slate-900 dark:text-white">{title}</span><span className="mt-2 block text-base text-slate-500 dark:text-slate-400">{description}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-xl font-semibold text-slate-900 dark:text-white">{title}</span><span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</span></span>
                   {selected && <Check size={25} className="shrink-0 text-cyan-700 dark:text-cyan-300" />}
                 </button>
               );
@@ -146,7 +146,7 @@ export default function SettingsPage() {
           <SectionHeading icon={<ShieldCheck size={25} />} title="Security" description="Information to help keep your account safe." />
           <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
             <div className="flex gap-4 px-1 py-4 sm:px-2">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><LockKeyhole size={25} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><LockKeyhole size={25} /></span>
               <div><h3 className="text-lg font-semibold text-slate-900 dark:text-white">Protect your sign-in details</h3><p className="mt-2 text-base leading-7 text-slate-500 dark:text-slate-400">Never share your password, one-time passcode or mobile-money PIN. CelluLite Data will not ask you to disclose your PIN.</p></div>
             </div>
  
@@ -191,19 +191,19 @@ export default function SettingsPage() {
 
 function SectionHeading({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
-    <div className="flex items-center gap-4 px-5 py-6 sm:px-7 sm:py-7">
-      <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{icon}</span>
-      <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{title}</h2><p className="mt-2 text-base leading-6 text-slate-500 dark:text-slate-400">{description}</p></div>
+    <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{icon}</span>
+      <div className="min-w-0"><h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h2><p className="mt-1 text-sm leading-5 text-slate-500 dark:text-slate-400">{description}</p></div>
     </div>
   );
 }
 
 function SettingsLink({ href, icon, title, description }: { href: string; icon: React.ReactNode; title: string; description: string }) {
   return (
-    <Link href={href} className="group flex min-h-[94px] items-center gap-4 border-t border-slate-100 px-1 py-4 transition hover:bg-slate-50/80 dark:border-slate-800 dark:hover:bg-white/[.035] sm:px-2">
+    <Link href={href} className="group flex min-h-[72px] items-center gap-3 border-t border-slate-100 px-1 py-3 transition hover:bg-slate-50/80 dark:border-slate-800 dark:hover:bg-white/[.035] sm:px-2">
       <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block text-lg font-semibold text-slate-900 dark:text-white">{title}</span><span className="mt-2 block text-base text-slate-500 dark:text-slate-400">{description}</span></span>
-      <ChevronRight size={23} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5" />
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900 dark:text-white">{title}</span><span className="mt-2 block text-base text-slate-500 dark:text-slate-400">{description}</span></span>
+      <ChevronRight size={19} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5" />
     </Link>
   );
 }
