@@ -2,7 +2,7 @@ import { InfoPage } from "../components/info-page";
 
 export default function PrivacyPage() {
   return (
-    <InfoPage title="Privacy">
+    <InfoPage title="Privacy Policy">
       <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><strong>Operator review required:</strong> this notice describes the information the current application is designed to process. The operator must confirm its actual hosting, retention, sharing, and contact practices and obtain appropriate legal review before relying on or publishing this notice as a final policy.</p>
 
       <section>
