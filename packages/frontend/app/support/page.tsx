@@ -4,17 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "../components/dashboard-shell";
 import { authHeaders, getAuthSession } from "../lib/auth";
-import { ArrowRight, BadgeHelp, Clock3, Headset, LockKeyhole, MessageCircle, PackageCheck, Send, ShieldCheck, Wifi, CircleDollarSign } from "lucide-react";
+import { ArrowRight, Clock3, Headset, LockKeyhole, MessageCircle, Send, ShieldCheck } from "lucide-react";
 
 const API = ("/backend").replace(/\/$/, "");
 type TicketMessage = { _id?: string; senderRole: "customer" | "admin"; senderName?: string; body: string; createdAt: string };
 type Ticket = { _id?: string; id: string; ticketNumber: string; subject: string; category: string; status: string; orderId?: string; messages: TicketMessage[]; lastMessageAt: string; createdAt: string };
 const statusLabel: Record<string, string> = { open: "Open", in_progress: "In progress", waiting_customer: "Awaiting your reply", resolved: "Resolved", closed: "Closed" };
-const topics = [
-  { icon: PackageCheck, title: "Orders & delivery", description: "Track an order and check delivery progress.", href: "/transactions" },
-  { icon: CircleDollarSign, title: "Payments & wallet", description: "Review payment records and wallet activity.", href: "/wallet" },
-  { icon: Wifi, title: "Buying data", description: "Choose a network, bundle and recipient number.", href: "/buy-data" },
-];
+
 
 export default function SupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -80,17 +76,10 @@ export default function SupportPage() {
         <section className="relative overflow-hidden rounded-[30px] bg-[#102b49] px-6 py-8 text-white sm:px-9 sm:py-10">
           <div className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full border-[36px] border-white/5" />
           <div className="relative max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-cyan-100"><Headset size={14} /> CELLULITE DATA HELP CENTRE</div>
-            <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">How can we help you?</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Browse help topics or send our team a support request. You can follow replies and updates here.</p>
-            <a href="#new-request" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-extrabold text-[#102b49] transition hover:bg-cyan-300">Contact support <ArrowRight size={17} /></a>
-          </div>
-        </section>
-
-        <section>
-          <div className="mb-4"><p className="text-xs font-extrabold uppercase tracking-[.15em] text-sky-700">Browse help topics</p><h2 className="mt-1 text-xl font-black text-slate-900">Find help quickly</h2></div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {topics.map(({ icon: Icon, title, description, href }) => <Link key={title} href={href} className="group flex min-h-32 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-50 text-sky-700"><Icon size={21} /></span><span><span className="block font-extrabold text-slate-900">{title}</span><span className="mt-2 block text-sm leading-6 text-slate-500">{description}</span></span></Link>)}
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-cyan-100"><Headset size={14} /> CELLULITE DATA SUPPORT</div>
+            <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Talk to our support team</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Get help with an order, payment, delivery or account issue. Submit a request and follow the conversation right here.</p>
+            <a href="#new-request" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-extrabold text-[#102b49] transition hover:bg-cyan-300">Start a support request <ArrowRight size={17} /></a>
           </div>
         </section>
 
@@ -119,11 +108,6 @@ export default function SupportPage() {
           {activeTicket && <div className="mt-5 rounded-2xl border border-sky-100 bg-sky-50/40 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-sky-700">{activeTicket.ticketNumber}</p><h3 className="mt-1 font-extrabold text-slate-900">{activeTicket.subject}</h3></div><button onClick={()=>setSelected("")} className="text-xs font-bold text-slate-500">Close view</button></div><div className="mt-4 space-y-3">{activeTicket.messages.map((item,index)=><div key={item._id || index} className={`max-w-[92%] rounded-xl p-4 ${item.senderRole==="admin"?"bg-white border border-slate-200":"ml-auto bg-[#102b49] text-white"}`}><p className={`mb-1 text-[11px] font-bold ${item.senderRole==="admin"?"text-sky-700":"text-cyan-200"}`}>{item.senderRole==="admin"?"CelluLite Support":"You"} · {new Date(item.createdAt).toLocaleString("en-GH")}</p><p className="whitespace-pre-wrap text-sm leading-6">{item.body}</p></div>)}</div>{!["resolved","closed"].includes(activeTicket.status) && <form onSubmit={sendReply} className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={reply} onChange={e=>setReply(e.target.value)} required minLength={2} maxLength={5000} placeholder="Write a reply…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"/><button disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-60"><Send size={15}/> Reply</button></form>}<p className="mt-3 text-xs text-slate-500">If this request is resolved or closed, submit a new request to continue getting help.</p></div>}
         </section>}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><div className="mb-4 flex items-center gap-3"><BadgeHelp className="text-sky-700" size={21}/><div><h2 className="font-extrabold text-slate-900">Frequently asked questions</h2><p className="text-sm text-slate-500">A few quick answers before you contact us.</p></div></div><div className="divide-y divide-slate-100">{[
-          ["My payment is successful, but my data has not arrived yet.","Open the order in Transactions and check its delivery status. A successful payment and a completed delivery are separate steps. Avoid paying for the same order again while delivery is processing."],
-          ["What should I do if a payment is still pending?","Allow the payment provider to confirm the transaction, then refresh the order details. Do not start another payment while the original payment outcome is uncertain."],
-          ["Will a failed order automatically refund my payment?","A failed delivery does not by itself confirm a refund. Check the payment and refund status shown on the order, and open a support request if you need an investigation."],
-        ].map(([question,answer])=><details key={question} className="group py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900">{question}<span className="text-xl text-sky-700 transition group-open:rotate-45">+</span></summary><p className="mt-3 pr-6 text-sm leading-6 text-slate-600">{answer}</p></details>)}</div></section>
       </div>
     </DashboardShell>
   );
