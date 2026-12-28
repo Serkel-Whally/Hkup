@@ -2,7 +2,7 @@ import { InfoPage } from "../components/info-page";
 
 export default function TermsPage() {
   return (
-    <InfoPage title="Terms and conditions">
+    <InfoPage title="Terms of Service">
       <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><strong>Draft for operator review:</strong> these terms explain the current intended ordering flow but are not a substitute for legal advice. The operator must complete the highlighted policy gaps, confirm applicable Ghanaian requirements, and approve a final version before accepting customer orders.</p>
 
       <section>
