@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Check, Clock3, LockKeyhole, Smartphone, Zap } from "lucide-react";
-import { LandingHeader } from "./components/landing-header";
 
 const networks = [
   { name: "MTN", logo: "/mtn.svg", tone: "bg-[#fff7cc]" },
@@ -18,7 +17,6 @@ const benefits = [
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f9fc] text-[#142238]">
-      <LandingHeader />
 
       <section className="relative">
         <div className="pointer-events-none absolute -right-40 -top-28 h-[34rem] w-[34rem] rounded-full bg-sky-200/45 blur-3xl" />
