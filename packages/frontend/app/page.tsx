@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Check, Clock3, LockKeyhole, Smartphone, Zap, Menu, Headset, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, ArrowUpRight, Check, Clock3, LockKeyhole, Smartphone, Zap, Menu, Bell, Headset, ShieldCheck } from "lucide-react";
+import NavigationDrawer from "./components/navigation-drawer";
+import { authHeaders, clearAuthSession, getAuthSession } from "./lib/auth";
 
 const networks = [
   { name: "MTN", logo: "/mtn.svg", tone: "bg-[#fff7cc]" },
@@ -15,26 +20,105 @@ const benefits = [
 ];
 
 export default function LandingPage() {
+  const [authState, setAuthState] = useState<"checking" | "signed-in" | "signed-out">("checking");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    const session = getAuthSession();
+
+    if (!session) {
+      setAuthState("signed-out");
+      return () => { mounted = false; };
+    }
+
+    const verifySession = async () => {
+      try {
+        const response = await fetch("/backend/api/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          clearAuthSession();
+          if (mounted) setAuthState("signed-out");
+          return;
+        }
+
+        if (mounted) setAuthState("signed-in");
+        await refreshUnreadCount();
+      } catch {
+        // Keep the signed-in shell when the session is already present locally
+        // but the profile endpoint is temporarily unavailable.
+        if (mounted) setAuthState("signed-in");
+      }
+    };
+
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await fetch("/backend/api/notifications", {
+          headers: authHeaders(),
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (mounted) setUnreadCount(Number(data.unreadCount) || 0);
+      } catch {
+        if (mounted) setUnreadCount(0);
+      }
+    };
+
+    verifySession();
+    const onNotificationsUpdated = () => { refreshUnreadCount(); };
+    window.addEventListener("cellulite-notifications-updated", onNotificationsUpdated);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener("cellulite-notifications-updated", onNotificationsUpdated);
+    };
+  }, []);
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f9fc] text-[#142238]">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-[0_4px_24px_rgba(15,42,70,.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
-          <Link href="/" aria-label="CelluLite Data home" className="flex shrink-0 items-center"><Image src="/cellulite.png" alt="CelluLite Data" width={172} height={58} priority className="h-auto w-[148px] sm:w-[172px]" /></Link>
-          <nav className="hidden items-center gap-8 md:flex" aria-label="Main navigation">
-            <Link href="/" className="text-sm font-extrabold text-[#0879c9]">Home</Link>
-            <Link href="/buy-data" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">Browse bundles</Link>
-            <Link href="/about" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">About us</Link>
-            <Link href="/help-centre" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">Help centre</Link>
-          </nav>
-          <div className="hidden items-center gap-3 md:flex"><Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100">Sign in</Link><Link href="/signup" className="inline-flex items-center gap-2 rounded-xl bg-[#0879c9] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-sky-900/15 transition hover:-translate-y-0.5 hover:bg-[#0668ad]">Get started <ArrowUpRight size={16} /></Link></div>
-          <details className="group relative md:hidden">
-            <summary aria-label="Open navigation menu" className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm [&::-webkit-details-marker]:hidden"><Menu size={21} /></summary>
-            <div className="absolute right-0 top-14 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/15"><nav className="grid gap-1" aria-label="Mobile navigation">
-              <Link href="/" className="rounded-xl bg-sky-50 px-4 py-3 text-sm font-bold text-[#0879c9]">Home</Link><Link href="/buy-data" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Browse bundles</Link><Link href="/about" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">About us</Link><Link href="/help-centre" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Help centre</Link><div className="my-1 border-t border-slate-100" /><Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Sign in</Link><Link href="/signup" className="rounded-xl bg-[#0879c9] px-4 py-3 text-center text-sm font-extrabold text-white">Create account</Link>
-            </nav></div>
-          </details>
-        </div>
-      </header>
+      {authState === "signed-in" ? (
+        <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl">
+          <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation menu" className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50">
+              <Menu size={22} />
+            </button>
+            <Link href="/dashboard" aria-label="Go to dashboard" className="flex min-w-0 items-center justify-center">
+              <Image src="/cellulite.png" alt="CelluLite Data" width={150} height={50} priority className="h-auto w-[132px] sm:w-[150px]" />
+            </Link>
+            <Link href="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50">
+              <Bell size={21} />
+              {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
+            </Link>
+          </div>
+        </header>
+      ) : authState === "signed-out" ? (
+        <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-[0_4px_24px_rgba(15,42,70,.04)] backdrop-blur-xl">
+          <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
+            <Link href="/" aria-label="CelluLite Data home" className="flex shrink-0 items-center"><Image src="/cellulite.png" alt="CelluLite Data" width={172} height={58} priority className="h-auto w-[148px] sm:w-[172px]" /></Link>
+            <nav className="hidden items-center gap-8 md:flex" aria-label="Main navigation">
+              <Link href="/" className="text-sm font-extrabold text-[#0879c9]">Home</Link>
+              <Link href="/buy-data" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">Browse bundles</Link>
+              <Link href="/about" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">About us</Link>
+              <Link href="/help-centre" className="text-sm font-semibold text-slate-600 transition hover:text-[#0879c9]">Help centre</Link>
+            </nav>
+            <div className="hidden items-center gap-3 md:flex"><Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100">Sign in</Link><Link href="/signup" className="inline-flex items-center gap-2 rounded-xl bg-[#0879c9] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-sky-900/15 transition hover:-translate-y-0.5 hover:bg-[#0668ad]">Get started <ArrowUpRight size={16} /></Link></div>
+            <details className="group relative md:hidden">
+              <summary aria-label="Open navigation menu" className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm [&::-webkit-details-marker]:hidden"><Menu size={21} /></summary>
+              <div className="absolute right-0 top-14 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/15"><nav className="grid gap-1" aria-label="Mobile navigation">
+                <Link href="/" className="rounded-xl bg-sky-50 px-4 py-3 text-sm font-bold text-[#0879c9]">Home</Link><Link href="/buy-data" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Browse bundles</Link><Link href="/about" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">About us</Link><Link href="/help-centre" className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Help centre</Link><div className="my-1 border-t border-slate-100" /><Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Sign in</Link><Link href="/signup" className="rounded-xl bg-[#0879c9] px-4 py-3 text-center text-sm font-extrabold text-white">Create account</Link>
+              </nav></div>
+            </details>
+          </div>
+        </header>
+      ) : (
+        <header className="h-[68px] border-b border-slate-100 bg-white" aria-label="Loading navigation" />
+      )}
+      {authState === "signed-in" ? <NavigationDrawer open={drawerOpen} activePath="/" onClose={() => setDrawerOpen(false)} /> : null}
 
 
       <section className="relative">
