@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import {
-  CheckCircle2, ChevronRight, CreditCard, Headphones, LockKeyhole,
-  Settings2, ShoppingBag, ShieldCheck, UserRound, Wallet,
+  Bell, CheckCircle2, ChevronRight, CreditCard, FileText, Headphones, LockKeyhole,
+  Settings2, ShieldCheck, UserRound, Wallet,
 } from "lucide-react";
 import { getAuthSession } from "@/app/lib/auth";
 
@@ -14,13 +14,15 @@ type ProfileUser = { name: string; email: string; phone: string };
 const accountItems = [
   { href: "/settings", icon: UserRound, title: "Personal information", description: "Your name and contact details" },
   { href: "/wallet", icon: Wallet, title: "Wallet", description: "View your balance and wallet activity" },
-  { href: "/transactions", icon: CreditCard, title: "Transactions", description: "Your payments and purchase history" },
-  { href: "/buy-data", icon: ShoppingBag, title: "Buy data", description: "Explore bundles across networks" },
+  { href: "/transactions", icon: CreditCard, title: "Transactions", description: "View your payment history" },
 ];
 
-const helpItems = [
+const preferenceItems = [
+  { href: "/notifications", icon: Bell, title: "Notifications", description: "Stay updated on payments and orders" },
+  { href: "/settings#security", icon: LockKeyhole, title: "Security", description: "Keep your account protected" },
   { href: "/privacy", icon: ShieldCheck, title: "Privacy", description: "How your information is handled" },
-  { href: "/support", icon: Headphones, title: "Help & support", description: "Get help with orders and payments" },
+  { href: "/terms", icon: FileText, title: "Terms of service", description: "Review the service terms" },
+  { href: "/support", icon: Headphones, title: "Help & support", description: "Get assistance whenever you need it" },
 ];
 
 export default function ProfilePage() {
@@ -89,11 +91,11 @@ export default function ProfilePage() {
           ))}
         </ProfileSection>
 
-        <ProfileSection title="Security & support" description="Help keep your account safe">
-          <ProfileLink href="/settings" icon={<LockKeyhole size={21} />} title="Security & settings" description="Appearance and account preferences" />
-          {helpItems.map(({ href, icon: Icon, title, description }) => (
+        <ProfileSection title="Preferences & support" description="Notifications, privacy and assistance">
+          {preferenceItems.map(({ href, icon: Icon, title, description }) => (
             <ProfileLink key={href} href={href} icon={<Icon size={21} />} title={title} description={description} />
           ))}
+          <ProfileLink href="/settings" icon={<Settings2 size={21} />} title="Settings" description="Appearance and personal account preferences" />
         </ProfileSection>
       </main>
     </DashboardShell>
