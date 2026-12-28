@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ArrowLeftRight, Diamond, Headset, House, LogOut, UserRound, WalletCards, X } from "lucide-react";
+import { ArrowLeftRight, BadgeHelp, Diamond, Headset, House, LogOut, UserRound, WalletCards, X } from "lucide-react";
 import { clearAuthSession } from "@/app/lib/auth";
 
 type NavigationDrawerProps = {
@@ -19,7 +19,8 @@ const links = [
   { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { label: "Wallet", href: "/wallet", icon: WalletCards },
   { label: "Profile", href: "/profile", icon: UserRound },
-  { label: "Support", href: "/support", icon: Headset },
+  { label: "Help Centre", href: "/help-centre", icon: BadgeHelp },
+  { label: "Contact Support", href: "/support", icon: Headset },
 ];
 
 export default function NavigationDrawer({ open, activePath, onClose }: NavigationDrawerProps) {
