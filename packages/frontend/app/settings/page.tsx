@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/app/components/dashboard-shell";
 import { useTheme } from "@/app/providers";
-import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
+import { authHeaders, getAuthSession, logout as logoutSession, saveAuthSession } from "@/app/lib/auth";
 import {
-  ArrowLeft, Check, ChevronRight, CircleHelp, FileText, LockKeyhole,
+  ArrowLeft, Bell, Check, ChevronRight, CircleHelp, FileText, LockKeyhole, LogOut,
   Mail, Moon, Palette, ShieldCheck, Sun, UserRound,
 } from "lucide-react";
 
@@ -24,6 +24,7 @@ export default function SettingsPage() {
   const [user, setUser] = useState<AccountUser>({ name: "Customer", email: "", phone: "" });
   const [draft, setDraft] = useState({ name: "Customer", phone: "" });
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -71,6 +72,13 @@ export default function SettingsPage() {
 
   const currentAppearance = theme === "dark" ? "Dark" : "Light";
 
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await logoutSession();
+    router.replace("/login");
+  }
+
   return (
     <DashboardShell active="/settings">
       <main className="mx-auto max-w-4xl space-y-7 pb-12 sm:space-y-8">
@@ -90,8 +98,8 @@ export default function SettingsPage() {
               const selected = theme === value;
               return (
                 <button key={value} type="button" aria-pressed={selected} onClick={() => setTheme(value)}
-                  className={`flex min-h-[112px] w-full items-center gap-4 rounded-[25px] border-2 px-4 py-4 text-left transition sm:px-5 ${selected ? "border-cyan-500 bg-sky-50/80 dark:border-cyan-400 dark:bg-cyan-950/25" : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-[#0d1419] dark:hover:border-slate-600"}`}>
-                  <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-full ${selected ? "bg-sky-600 text-white dark:bg-cyan-400 dark:text-slate-950" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}><Icon size={29} /></span>
+                  className={`flex min-h-[84px] w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left transition sm:px-5 ${selected ? "border-cyan-500 bg-sky-50/80 dark:border-cyan-400 dark:bg-cyan-950/25" : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-[#0d1419] dark:hover:border-slate-600"}`}>
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${selected ? "bg-sky-600 text-white dark:bg-cyan-400 dark:text-slate-950" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}><Icon size={23} /></span>
                   <span className="min-w-0 flex-1"><span className="block text-xl font-semibold text-slate-900 dark:text-white">{title}</span><span className="mt-2 block text-base text-slate-500 dark:text-slate-400">{description}</span></span>
                   {selected && <Check size={25} className="shrink-0 text-cyan-700 dark:text-cyan-300" />}
                 </button>
@@ -134,22 +142,44 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
-          <SectionHeading icon={<ShieldCheck size={25} />} title="Security & privacy" description="Information to help keep your account safe." />
+        <section id="security" className="scroll-mt-24 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+          <SectionHeading icon={<ShieldCheck size={25} />} title="Security" description="Information to help keep your account safe." />
           <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
             <div className="flex gap-4 px-1 py-4 sm:px-2">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><LockKeyhole size={25} /></span>
               <div><h3 className="text-lg font-semibold text-slate-900 dark:text-white">Protect your sign-in details</h3><p className="mt-2 text-base leading-7 text-slate-500 dark:text-slate-400">Never share your password, one-time passcode or mobile-money PIN. CelluLite Data will not ask you to disclose your PIN.</p></div>
             </div>
-            <SettingsLink href="/privacy" icon={<ShieldCheck size={25} />} title="Privacy information" description="How the service handles your information" />
-            <SettingsLink href="/terms" icon={<FileText size={25} />} title="Terms of service" description="The terms for using CelluLite Data" />
+ 
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+          <SectionHeading icon={<Bell size={25} />} title="Notifications" description="Keep up with your account activity." />
+          <div className="border-t border-slate-100 px-4 dark:border-slate-800 sm:px-5">
+            <SettingsLink href="/notifications" icon={<Bell size={22} />} title="Payment & transaction alerts" description="View updates about orders and account activity" />
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
+          <SectionHeading icon={<FileText size={25} />} title="Legal" description="Review the policies that apply to your account." />
+          <div className="border-t border-slate-100 px-4 dark:border-slate-800 sm:px-5">
+            <SettingsLink href="/privacy" icon={<ShieldCheck size={22} />} title="Privacy information" description="How the service handles your information" />
+            <SettingsLink href="/terms" icon={<FileText size={22} />} title="Terms of service" description="The terms for using CelluLite Data" />
           </div>
         </section>
 
         <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0b1014]">
           <SectionHeading icon={<CircleHelp size={25} />} title="Support" description="We're here when you need a hand." />
-          <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
-            <SettingsLink href="/support" icon={<CircleHelp size={25} />} title="Help centre" description="Get help with orders, payments and your account" />
+          <div className="border-t border-slate-100 px-4 dark:border-slate-800 sm:px-5">
+            <SettingsLink href="/support" icon={<CircleHelp size={22} />} title="Help centre" description="Get help with orders, payments and your account" />
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-[28px] border border-rose-200 bg-white shadow-sm dark:border-rose-900/60 dark:bg-[#0b1014]">
+          <div className="flex items-center gap-4 px-5 py-5 sm:px-7">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"><LogOut size={22} /></span>
+            <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold text-slate-900 dark:text-white">Account actions</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sign out of CelluLite Data on this device.</p></div>
+            <button type="button" onClick={signOut} disabled={signingOut} className="min-h-11 rounded-full border border-rose-200 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40">{signingOut ? "Signing out…" : "Sign out"}</button>
           </div>
         </section>
 
