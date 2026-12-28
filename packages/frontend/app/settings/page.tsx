@@ -69,7 +69,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <DashboardShell active="/settings">
+    <DashboardShell active="/settings" hideNavigation>
       <div className="mx-auto max-w-5xl space-y-7 pb-8">
         <header>
           <button type="button" onClick={() => router.push("/profile")} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900">
