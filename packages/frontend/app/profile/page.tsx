@@ -43,7 +43,7 @@ export default function ProfilePage() {
     }
   }, []);
 
-  const initials = user.name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
+  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
