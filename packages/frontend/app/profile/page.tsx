@@ -7,7 +7,7 @@ import { useTheme } from "@/app/providers";
 import { authHeaders, getAuthSession, saveAuthSession } from "@/app/lib/auth";
 import {
   ArrowUpRight, Check, ChevronRight, CircleHelp, CreditCard, KeyRound,
-  LockKeyhole, Mail, Moon, Palette, ShieldCheck, Sun, UserRound, Wallet,
+  LockKeyhole, Mail, Moon, Palette, Sun, UserRound, Wallet,
 } from "lucide-react";
 
 type AccountUser = { name: string; email: string; phone: string };
