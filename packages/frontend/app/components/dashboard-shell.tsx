@@ -208,56 +208,10 @@ export function DashboardShell({ children, active = "/dashboard", hideNavigation
 
 			{/* Main content area */}
 			<div className="min-w-0 flex-1 w-full max-w-full">
-				{publicMode ? (
-					<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
+				{!publicMode && !shouldHideHeader && (<header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
 						<Link href="/" className="text-lg font-extrabold tracking-tight text-slate-900">CelluLite <span className="text-sky-600">Data</span></Link>
 						<nav className="flex items-center gap-3"><Link href="/login" className="rounded-xl px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Log in</Link><Link href="/signup" className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700">Create account</Link></nav>
-					</header>
-				) : !shouldHideHeader && (
-					<header className="h-16 lg:h-20 flex items-center justify-between px-4 lg:px-8 xl:px-10 border-b border-slate-100 bg-white sticky top-0 z-30">
-						<div className="flex items-center gap-4 flex-1 min-w-0">
-							<button className="lg:hidden p-2 rounded-md hover:bg-slate-50" onClick={() => setDrawerOpen(true)} aria-label="Open menu" title="Open navigation menu"><Menu size={22} /></button>
-							<div className="lg:hidden flex-1 min-w-0 flex justify-center">
-								<Image src="/cellulite.png" alt="CelluLite Data" width={190} height={64} className="h-12 w-auto object-contain" priority />
-							</div>
-							<div className="hidden lg:block w-full lg:max-w-[560px] xl:max-w-[680px]"><SearchBar /></div>
-						</div>
-
-						<div className="flex items-center gap-2 lg:gap-4 flex-shrink-0">
-							<Link href="/notifications" className="relative p-2 rounded-md hover:bg-slate-50" aria-label="Notifications">
-								<Bell size={22} />
-								{announcementUnreadCount > 0 ? (
-									<span role="status" aria-label={`${announcementUnreadCount} unread announcements`} className="absolute -top-0.5 -right-0.5 bg-sky-600 text-white text-[9px] font-bold min-w-4 h-4 rounded-full flex items-center justify-center px-0.5">{announcementUnreadCount > 9 ? "9+" : announcementUnreadCount}</span>
-								) : null}
-							</Link>
-
-							<div ref={profileRef} className="hidden lg:flex relative items-center gap-2 max-w-[260px]">
-								<div className="text-sm text-slate-800 font-medium truncate">{userName}</div>
-								<div className="text-xs text-slate-500">Premium</div>
-								<button
-									type="button"
-									onClick={() => setProfileOpen((open) => !open)}
-									aria-expanded={profileOpen}
-									aria-haspopup="menu"
-									aria-label="Open account menu"
-									className="flex items-center gap-1 rounded-full p-1 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-200"
-								>
-									<span className="rounded-full overflow-hidden" style={{ flex: '0 0 auto' }}><Image src="/logo.png" alt="Avatar" width={34} height={34} /></span>
-									<ChevronDown size={15} className={`text-slate-500 transition-transform ${profileOpen ? "rotate-180" : ""}`} />
-								</button>
-								{profileOpen && (
-									<div className="absolute right-0 top-12 z-50 w-48 rounded-lg border border-slate-100 bg-white p-1 shadow-lg" role="menu">
-										<Link href="/dashboard" role="menuitem" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Dashboard</Link>
-										<Link href="/buy-data" role="menuitem" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Buy Data</Link>
-										<Link href="/transactions" role="menuitem" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Transactions</Link>
-										<Link href="/wallet" role="menuitem" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Wallet</Link>
-										<Link href="/profile" role="menuitem" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Profile</Link>
-									</div>
-								)}
-							</div>
-						</div>
-					</header>
-				)}
+					</header>)}
 
 				<main id="main-content" tabIndex={-1} className="w-full min-w-0 max-w-full px-4 pb-24 pt-6 md:px-6 lg:px-8 xl:px-10 2xl:px-12 md:py-8 md:pb-8 md:min-h-[calc(100vh-5rem)]">
 					{children}
